@@ -277,7 +277,9 @@ async function gen(text,model,key){
  catch(e){clearTimeout(to);const x=new Error(e.name==='AbortError'?'Google AI took too long to answer (model '+model+'). Check internet and try again.':'No connection to Google AI. Check internet.');x.status=0;throw x}
  clearTimeout(to);
  const j=await r.json().catch(()=>({}));
- if(!r.ok){const e=new Error((j.error&&j.error.message)||'AI error');e.status=r.status;throw e}
+ if(!r.ok){const e=new Error((j.error&&j.error.message)||'AI error');e.status=r.status;
+  if(/demand|overload|unavailable|try again later|exhausted|quota/i.test(e.message))e.status=e.status===429||/quota|exhausted/i.test(e.message)?429:503;
+  throw e}
  const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
  return parts.filter(x=>!x.thought&&x.text).map(x=>x.text).join('').trim();
 }
@@ -397,7 +399,8 @@ function openSettings(){
  <label class="fld" style="margin-top:12px">Voice language<select id="sLang" style="font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:8px">${L.map(([v,n])=>`<option value="${v}"${(prefs.lang||'en-IN')===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <p class="note">Speak in this language; the minutes are always written in English.</p>
  <p class="note" id="sMsg" role="status"></p>
- <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>`);
+ <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
+ <p class="note">App version 4</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
