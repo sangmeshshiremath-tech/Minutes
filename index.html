@@ -40,6 +40,8 @@ button{cursor:pointer;border:0;background:none}
  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+ <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M8.5 12l1.2 5 1.3-4 1.3 4 1.2-5"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></symbol>
  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></symbol>
 </svg>
 
@@ -79,14 +81,17 @@ button{cursor:pointer;border:0;background:none}
  <input class="ttl" id="fTitle" placeholder="Meeting heading" aria-label="Meeting heading">
  <div class="grid">
   <label class="fld">Date<input type="date" id="fDate"></label>
+  <label class="fld">Time<input id="fTime" placeholder="e.g. 11:00 AM"></label>
+  <label class="fld">Chaired by<input id="fChair" placeholder="e.g. CMD Sir"></label>
   <label class="fld">Venue<input id="fVenue" placeholder="e.g. Head Office"></label>
-  <label class="fld">Chaired by<input id="fChair" placeholder="e.g. GM (Operations)"></label>
+  <label class="fld">Prepared by<input id="fPrep" placeholder="e.g. GM (Operations)"></label>
   <label class="fld">Organisation<input id="fOrg" placeholder="Company name"></label>
   <label class="fld w">Attendees<input id="fAtt" placeholder="Names, separated by commas"></label>
+  <label class="fld w">Circulated to<input id="fCirc" placeholder="e.g. All Branch Managers, Accounts, Internal Audit"></label>
  </div>
  <div class="opts">
   <label class="tg"><input type="checkbox" id="oAuto" checked> Auto-improve each point</label>
-  <div class="seg" role="group" aria-label="Writing style"><button data-style="formal" aria-pressed="true">Formal</button><button data-style="simple" aria-pressed="false">Simple</button></div>
+  <div class="seg" role="group" aria-label="Writing style"><button data-style="detailed" aria-pressed="false">Detailed</button><button data-style="formal" aria-pressed="true">Formal</button><button data-style="simple" aria-pressed="false">Simple</button></div>
  </div>
  <p class="note" id="keyNote" hidden style="background:var(--lime);color:var(--g2);padding:10px 12px;border-radius:10px">AI is not set up yet. Tap the ⚙ settings button at the top and paste your free Gemini key.</p>
  <p class="note" id="sampleNote" hidden>This is a sample meeting to show how it works. Tap + to start a fresh one.</p>
@@ -107,12 +112,20 @@ button{cursor:pointer;border:0;background:none}
 .busy .tx{color:var(--mut)}
 .busy .ai .ico{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.tp{display:inline-block;font-size:12px;font-weight:600;color:var(--g2);background:var(--lime);border-radius:6px;padding:2px 8px;margin-top:4px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:8px 0 0}
+.meta span b{color:var(--mut);font-weight:500}
+.sum{padding:14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
+.sum h3{font:700 16px "Inter Tight";margin:0 0 6px}
+.ef{display:grid;gap:8px;margin-top:6px}
+.ef input{font-size:16px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;background:var(--chip)}
 .ed{width:100%;min-height:90px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--chip);resize:vertical}
 .empty{text-align:center;color:var(--mut);padding:36px 16px}
 .empty svg{width:56px;height:56px;color:var(--g2);opacity:.7}
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
 .tb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:var(--sheet)}
 .tb.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.tb.wd{background:#1f5fae;color:#fff;border-color:#1f5fae}
 .tb .ico{width:20px;height:20px}
 </style>
 <main class="pts" id="pts" aria-live="polite"></main>
@@ -175,10 +188,11 @@ const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){re
 const lsSet=v=>{try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}};
 let store=lsGet();
 let all=store.meetings||{};
-let prefs=store.prefs||{auto:true,style:'formal',org:''};
-const newMeeting=()=>({id:uid('m'),title:'',date:today(),venue:'',chair:'',org:prefs.org||'',att:'',points:[],updated:Date.now()});
-const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly branch review',date:today(),venue:'Head Office',chair:'GM (Operations)',org:'',att:'Branch Managers, Accounts, Audit',updated:0,points:[
- {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',text:'Delays at the Pune hub over the last two weeks were discussed. The Branch Manager was directed to resolve the issue by Friday.',improved:true},
+let prefs=store.prefs||{auto:true,style:'detailed',org:''};
+if(!prefs.v5){prefs.v5=1;prefs.style='detailed'}
+const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:prefs.chair||'',org:prefs.org||'',att:'',prep:prefs.prep||'',circ:prefs.circ||'',summary:'',points:[],updated:Date.now()});
+const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly review meeting with CMD',date:today(),time:'11:00 AM',venue:'Head Office',chair:'CMD Sir',org:'',att:'GM (Operations), Branch Managers, Accounts, Internal Audit',prep:'GM (Operations)',circ:'All Branch Managers, Accounts, Internal Audit',summary:'',updated:0,points:[
+ {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',topic:'Operations',text:'The CMD reviewed the delays in consignment movement at the Pune hub over the last two weeks. The Branch Manager, Pune, was directed to identify the cause of the delays and resolve the issue by Friday.',action:'Branch Manager, Pune',target:'Friday',improved:true},
  {id:'p2',raw:'pending POD more than 30 days - accounts send list to all branches',text:'pending POD more than 30 days - accounts send list to all branches',improved:false}]});
 let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||sampleMeeting();
 
@@ -187,7 +201,7 @@ const hasKey=()=>!!(prefs.key||'').trim();
 const keyNote=()=>{$('#keyNote').hidden=hasKey()};
 
 /* ---- persistence (on this phone) ---- */
-function clean(m){return JSON.parse(JSON.stringify(m,(k,v)=>k==='busy'?undefined:v))}
+function clean(m){return JSON.parse(JSON.stringify(m,(k,v)=>k==='busy'||k==='sumBusy'?undefined:v))}
 function save(){
  if(cur.sample){cur.sample=false;cur.id=uid('m');$('#sampleNote').hidden=true}
  cur.updated=Date.now();all[cur.id]=clean(cur);store.meetings=all;store.prefs=prefs;lsSet(store);
@@ -197,21 +211,27 @@ function savePrefs(){store.prefs=prefs;lsSet(store)}
 function del(id){delete all[id];store.meetings=all;lsSet(store)}
 
 /* ---- header fields ---- */
-const F={fTitle:'title',fDate:'date',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att'};
+const F={fTitle:'title',fDate:'date',fTime:'time',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att',fPrep:'prep',fCirc:'circ'};
 function fillHead(){for(const k in F)$('#'+k).value=cur[F[k]]||'';$('#sampleNote').hidden=!cur.sample}
-for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;if(k==='fOrg'){prefs.org=e.target.value}save();updShare()});
+for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;if(k==='fOrg')prefs.org=e.target.value;if(k==='fPrep')prefs.prep=e.target.value;if(k==='fCirc')prefs.circ=e.target.value;if(k==='fChair')prefs.chair=e.target.value;save();updShare()});
 $('#oAuto').checked=prefs.auto!==false;
 $('#oAuto').addEventListener('change',e=>{prefs.auto=e.target.checked;savePrefs()});
-if(!prefs.style)prefs.style='formal';
+if(!prefs.style)prefs.style='detailed';
 document.querySelectorAll('.seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.style===prefs.style);b.addEventListener('click',()=>{prefs.style=b.dataset.style;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));savePrefs()})});
 
 /* ---- render points ---- */
-let editing=null;
+let editing=null,editSum=false;
 function render(){
  const P=cur.points;
+ const sum=P.length?`<section class="sum"><h3>Meeting summary</h3>
+  ${editSum?`<textarea class="ed" id="sumT" placeholder="A short overview of the meeting">${esc(cur.summary||'')}</textarea><div class="acts"><button class="ab ai" data-a="sumSave">${ic('ok')}Save</button><button class="ab" data-a="sumCancel">Cancel</button></div>`:
+  `<p class="tx" style="font-size:16px">${cur.sumBusy?'Writing summary…':cur.summary?esc(cur.summary):'<span style="color:var(--mut)">Optional. After adding all points, tap "Write summary" for a short overview at the top of the minutes.</span>'}</p>
+  <div class="acts"><button class="ab ai" data-a="sumAI" ${cur.sumBusy?'disabled':''}>${ic('spark')}${cur.summary?'Rewrite summary':'Write summary'}</button>${cur.summary?`<button class="ab" data-a="sumEdit">${ic('edit')}Edit</button>`:''}</div>`}</section>`:'';
  const list=P.length?P.map((p,i)=>`<article class="pt${p.busy?' busy':''}" data-id="${esc(p.id)}"><span class="n">${i+1}</span><div>
-  ${editing===p.id?`<textarea class="ed" id="edT">${esc(p.text)}</textarea><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
-  `<p class="tx">${esc(p.busy?'Improving…':p.text)}</p>${p.raw&&p.raw!==p.text?`<p class="or"><b>Original:</b> ${esc(p.raw)}</p>`:''}
+  ${editing===p.id?`<div class="ef"><input id="edTopic" placeholder="Topic, e.g. Operations" value="${esc(p.topic||'')}"><textarea class="ed" id="edT">${esc(p.text)}</textarea><input id="edAct" placeholder="Action by (person or department)" value="${esc(p.action||'')}"><input id="edTgt" placeholder="Target date" value="${esc(p.target||'')}"></div><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
+  `${p.topic&&!p.busy?`<span class="tp">${esc(p.topic)}</span>`:''}<p class="tx">${esc(p.busy?'Improving…':p.text)}</p>
+  ${(p.action||p.target)&&!p.busy?`<p class="meta">${p.action?`<span><b>Action by:</b> ${esc(p.action)}</span>`:''}${p.target?`<span><b>Target:</b> ${esc(p.target)}</span>`:''}</p>`:''}
+  ${p.raw&&p.raw!==p.text?`<p class="or"><b>Original:</b> ${esc(p.raw)}</p>`:''}
   <div class="acts"><button class="ab ai" data-a="imp" ${p.busy?'disabled':''}>${ic('spark')}${p.improved?'Improve again':'Improve sentence'}</button>
   ${p.improved&&p.raw?`<button class="ab" data-a="undo">Use original</button>`:''}
   <button class="ab" data-a="edit" aria-label="Edit">${ic('edit')}Edit</button>
@@ -219,37 +239,131 @@ function render(){
  </div></article>`).join(''):`<div class="empty"><svg class="ico"><use href="#i-mic"/></svg><p>No points yet.<br>Type a short note below, or tap the mic and speak.</p></div>`;
  const tools=P.length?`<div class="tools">
   <a class="tb wa" id="waLink" href="#" target="_blank" rel="noopener">${ic('share')}Share on WhatsApp</a>
+  <button class="tb wd" data-a="wordShare">${ic('doc')}Share Word file</button>
+  <button class="tb" data-a="wordDl">${ic('down')}Download Word</button>
   <button class="tb" data-a="copy">${ic('copy')}Copy minutes</button>
   ${P.some(p=>!p.improved)?`<button class="tb" data-a="impAll">${ic('spark')}Improve all</button>`:''}</div>`:'';
- $('#pts').innerHTML=list+tools;updShare();
+ $('#pts').innerHTML=sum+list+tools;updShare();
  if(editing){const t=$('#edT');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+ if(editSum){const t=$('#sumT');if(t)t.focus()}
 }
 function minutesText(){
  const L=['*MINUTES OF MEETING*'];
  if(cur.org)L.push('*'+cur.org.trim()+'*');
  if(cur.title)L.push('*Subject:* '+cur.title.trim());
- L.push('*Date:* '+fmtDate(cur.date)+(cur.venue?'  |  *Venue:* '+cur.venue.trim():''));
+ L.push('*Date:* '+fmtDate(cur.date)+(cur.time?', '+cur.time.trim():'')+(cur.venue?'  |  *Venue:* '+cur.venue.trim():''));
  if(cur.chair)L.push('*Chaired by:* '+cur.chair.trim());
  if(cur.att)L.push('*Attendees:* '+cur.att.trim());
- L.push('');cur.points.forEach((p,i)=>L.push((i+1)+'. '+p.text.trim()));
+ if(cur.summary){L.push('','*Summary*',cur.summary.trim())}
+ L.push('','*Points discussed and decisions*');
+ cur.points.forEach((p,i)=>{L.push('');L.push((i+1)+'. '+(p.topic?'*'+p.topic.trim()+':* ':'')+p.text.trim());
+  const m=[p.action?'Action by: '+p.action.trim():'',p.target?'Target: '+p.target.trim():''].filter(Boolean).join('  |  ');
+  if(m)L.push('    _'+m+'_')});
+ if(cur.prep)L.push('','*Prepared by:* '+cur.prep.trim());
+ if(cur.circ)L.push('*Circulated to:* '+cur.circ.trim());
  return L.join('\n');
+}
+/*DOCX-START*/
+/* Word (.docx) file built on the phone: tiny zip writer + WordprocessingML */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zip(files){
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const [name,str] of files){
+  const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+  h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+  h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nb,data);
+  const c=new DataView(new ArrayBuffer(46));
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+  c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+  c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),nb);
+  off+=30+nb.length+data.length;
+ }
+ const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));
+ let p=0;for(const a of all){out.set(a,p);p+=a.length}return out;
+}
+function buildDocx(m,dateText){
+ const x=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+ const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+ const para=(runs,o={})=>`<w:p><w:pPr>${o.center?'<w:jc w:val="center"/>':''}<w:spacing w:before="${o.before||0}" w:after="${o.after??120}"/></w:pPr>${runs}</w:p>`;
+ const cell=(inner,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="top"/></w:tcPr>${inner}</w:tc>`;
+ const B='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="9AA9A4"/>`).join('')+'</w:tblBorders>';
+ const tbl=(cols,rows)=>`<w:tbl><w:tblPr><w:tblW w:w="${cols.reduce((a,b)=>a+b,0)}" w:type="dxa"/>${B}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`;
+ const W=9638,info=[['Subject',m.title],['Date & time',dateText+(m.time?', '+m.time:'')],['Venue',m.venue],['Chaired by',m.chair],['Attendees',m.att]].filter(r=>String(r[1]||'').trim());
+ const infoRows=info.map(([k,v])=>`<w:tr>${cell(para(run(k,{b:true}),{after:0}),2400,{fill:'E6F5C8'})}${cell(para(run(v),{after:0}),W-2400)}</w:tr>`);
+ const C=[600,1500,4538,1800,1200],H=(t,c)=>cell(para(run(t,{b:true,color:'FFFFFF'}),{after:0}),c,{fill:'00463C'});
+ const lines=t=>String(t||'').split(/\n+/).map(l=>para(run(l),{after:0})).join('')||para('',{after:0});
+ const ptRows=[`<w:tr><w:trPr><w:tblHeader/></w:trPr>${H('No.',C[0])}${H('Topic',C[1])}${H('Points discussed and decisions',C[2])}${H('Action by',C[3])}${H('Target',C[4])}</w:tr>`,
+  ...m.points.map((p,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(para(run(String(i+1)),{after:0,center:true}),C[0])}${cell(para(run(p.topic||'',{b:true}),{after:0}),C[1])}${cell(lines(p.text),C[2])}${cell(lines(p.action),C[3])}${cell(lines(p.target),C[4])}</w:tr>`)];
+ const head=t=>para(run(t,{b:true,sz:24,color:'00463C'}),{before:240,after:100});
+ const body=
+  (m.org?para(run(m.org.trim(),{b:true,sz:28,color:'00463C'}),{center:true,after:60}):'')+
+  para(run('MINUTES OF MEETING',{b:true,sz:32}),{center:true,after:240})+
+  (infoRows.length?tbl([2400,W-2400],infoRows):'')+
+  (m.summary?head('Summary')+String(m.summary).split(/\n+/).map(l=>para(run(l),{after:100})).join(''):'')+
+  head('Points discussed and decisions')+
+  (m.points.length?tbl(C,ptRows):para(run('No points recorded.')))+
+  (m.circ?para(run('Circulated to: ',{b:true})+run(m.circ),{before:240,after:0}):'')+
+  para('',{after:480})+
+  tbl([W/2,W/2],[`<w:tr>${cell(para(run('Prepared by: ',{b:true})+run(m.prep||''),{after:480})+para(run('Signature / Date'),{after:0}),W/2)}${cell(para(run('Approved by:',{b:true}),{after:480})+para(run('Signature / Date'),{after:0}),W/2)}</w:tr>`]);
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+ const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+ const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+ return zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc],['word/_rels/document.xml.rels',drels],['word/styles.xml',styles]]);
+}
+/*DOCX-END*/
+const DOCX_TYPE='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+function docxFile(){
+ const name=('MoM '+(cur.title||'Meeting').trim()+' '+fmtDate(cur.date)).replace(/[^\p{L}\p{N} _.-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.docx';
+ const bytes=buildDocx(cur,fmtDate(cur.date));
+ return new File([bytes],name,{type:DOCX_TYPE});
+}
+async function shareWord(){
+ const f=docxFile();
+ if(navigator.canShare&&navigator.canShare({files:[f]})){
+  try{await navigator.share({files:[f],title:f.name});return}catch(e){if(e&&e.name==='AbortError')return}
+ }
+ downloadWord(f);
+}
+function downloadWord(f){
+ f=f||docxFile();const u=URL.createObjectURL(f),a=document.createElement('a');
+ a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Word file saved to Downloads');
 }
 function updShare(){const a=$('#waLink');if(a)a.href='https://wa.me/?text='+encodeURIComponent(minutesText())}
 
 /* ---- AI ---- */
+const CTX=()=>`Context: official minutes of a management meeting at an Indian logistics and transport company (goods & parcel transport, branches, hubs, LR, POD, freight, vehicles, drivers, collections, GST).
+Meeting: ${cur.title||'management meeting'}${cur.chair?`, chaired by ${cur.chair}`:''}. The minutes are prepared by ${cur.prep||'the General Manager'} and circulated to ${cur.circ||'the team'}.`;
 function prompt(p,again){
- const style=prefs.style==='simple'?'simple, clear everyday business English with short sentences':'formal minutes-of-meeting English, as used in official corporate minutes';
- return `You write the official minutes of a management meeting at an Indian logistics and transport company (goods & parcel transport, branches, hubs, LR, POD, freight, vehicles, drivers, collections).
-The General Manager typed or spoke this short note during the meeting:
+ const st=prefs.style;
+ const how=st==='simple'?'one or two short sentences in simple, clear everyday business English'
+  :st==='detailed'?'a detailed minute of two to four complete sentences in formal minutes-of-meeting English: say what was discussed or reviewed, what was decided or directed, who must act and by when. Use the meeting context (for example "The CMD directed…") but explain only what the note says'
+  :'one or two sentences in formal minutes-of-meeting English, as used in official corporate minutes';
+ return `${CTX()}
+This short note was typed or spoken during the meeting:
 """${p.raw||p.text}"""
-${again?`An earlier rewrite was:\n"""${p.text}"""\nGive a different, clearer and better rewrite.\n`:''}
-Rewrite it as one or two correct, meaningful English sentences in ${style}.
+${again?`An earlier version was:\n"""${p.text}"""\nWrite a different, clearer and better version.\n`:''}
+Write it as ${how}.
 Rules:
-- Keep every fact, name, place, branch, number, amount (₹, lakh, crore), date and deadline exactly. Add no new facts.
+- Keep every fact, name, place, branch, number, amount (₹, lakh, crore), date and deadline exactly. Never invent facts, figures, reasons, names or deadlines that are not in the note.
 - If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, understand the meaning and write it in English.
 - Expand short forms (pls, tgt, asap, BM = Branch Manager, wk = week) when the meaning is clear; keep standard terms like POD, LR, GST, MIS as they are.
-- Where it fits, use minutes phrasing such as "It was decided that…", "The GM directed … to …", "It was noted that…". State who is responsible and by when if the note says so.
-Reply with only the final sentence(s): no quotes, no numbering, no explanation.`;
+Reply with JSON only, in this form:
+{"topic":"short heading of 1 to 3 words, e.g. Operations, Collections, Fleet, Accounts, HR, Sales, Compliance, Safety, IT, General","text":"the minute","action_by":"person or department responsible, only if the note says so, else empty","target":"deadline exactly as in the note, else empty"}`;
+}
+function parseAI(t){
+ const s=t.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+ try{const j=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1));if(j&&typeof j.text==='string'&&j.text.trim())return j}catch(e){}
+ return {text:s.replace(/^["“]+|["”]+$/g,'')};
 }
 /* Google Gemini (free tier). The key is kept only on this phone. */
 const API='https://generativelanguage.googleapis.com/v1beta/';
@@ -273,7 +387,7 @@ async function gen(text,model,key){
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
  let r;
  try{r=await fetch(API+'models/'+model+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.4}})})}
+  body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:1200}})})}
  catch(e){clearTimeout(to);const x=new Error(e.name==='AbortError'?'Google AI took too long to answer (model '+model+'). Check internet and try again.':'No connection to Google AI. Check internet.');x.status=0;throw x}
  clearTimeout(to);
  const j=await r.json().catch(()=>({}));
@@ -306,8 +420,12 @@ async function improve(p,again){
  if(!hasKey()){toast('Set up the free AI key first (⚙ at the top).');openSettings();return}
  if(!navigator.onLine){toast('No internet. Point is saved; tap Improve later.');return}
  p.busy=true;render();
- try{const t=(await ask(prompt(p,again))).replace(/^["“]+|["”]+$/g,'').trim();
-  if(t){if(!p.raw)p.raw=p.text;p.text=t;p.improved=true}
+  try{const j=parseAI(await ask(prompt(p,again)));const t=String(j.text||'').trim();
+  if(t){if(!p.raw)p.raw=p.text;p.text=t;p.improved=true;
+   const c=v=>String(v??'').trim();
+   if(c(j.topic))p.topic=c(j.topic);
+   if(c(j.action_by))p.action=c(j.action_by);
+   if(c(j.target))p.target=c(j.target)}
  }catch(e){
   if(e.status===429)toast('Free AI limit reached for now. Try again in a minute, or later today.');
   else if(e.status===500||e.status===503||e.status===504)toast('Google AI is busy right now. Point is saved; tap Improve again in a minute.');
@@ -315,6 +433,24 @@ async function improve(p,again){
   else toast('Could not improve this point. Check internet and try again.');
  }
  p.busy=false;render();save();
+}
+async function summarize(){
+ if(!hasKey()){toast('Set up the free AI key first (⚙ at the top).');openSettings();return}
+ if(!cur.points.length)return;
+ cur.sumBusy=true;render();
+ try{
+  const pts=cur.points.map((p,i)=>`${i+1}. ${p.topic?p.topic+': ':''}${p.text}${p.action?` (Action by: ${p.action}${p.target?', target: '+p.target:''})`:''}`).join('\n');
+  const t=await ask(`${CTX()}
+These are the minutes points:
+${pts}
+Write a short summary paragraph (3 to 5 sentences) for the top of the minutes, in formal business English: the main subjects reviewed, the key decisions and the most important actions. Use only the facts in the points; add nothing new. Reply with the paragraph only, no heading, no JSON.`);
+  const v=t.replace(/^```\w*\s*|\s*```$/g,'').replace(/^["“]+|["”]+$/g,'').trim();
+  if(v)cur.summary=v;
+ }catch(e){
+  if(e.status===429||e.status===500||e.status===503||e.status===504)toast('Google AI is busy. Try the summary again in a minute.');
+  else toast('Could not write the summary. Check internet and try again.');
+ }
+ cur.sumBusy=false;render();save();
 }
 function addPoint(text){
  const p={id:uid('p'),raw:text,text,improved:false};
@@ -326,13 +462,19 @@ function addPoint(text){
 $('#pts').addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a,art=b.closest('.pt'),p=art&&cur.points.find(x=>x.id===art.dataset.id);
- if(a==='imp')improve(p,p.improved);
+ if(a==='sumAI')summarize();
+ else if(a==='sumEdit'){editSum=true;render()}
+ else if(a==='sumCancel'){editSum=false;render()}
+ else if(a==='sumSave'){cur.summary=$('#sumT').value.trim();editSum=false;render();save()}
+ else if(a==='imp')improve(p,p.improved);
  else if(a==='undo'){p.text=p.raw;p.improved=false;render();save()}
  else if(a==='edit'){editing=p.id;render()}
  else if(a==='cancelEd'){editing=null;render()}
- else if(a==='saveEd'){const v=$('#edT').value.trim();if(v){p.text=v}editing=null;render();save()}
+ else if(a==='saveEd'){const v=$('#edT').value.trim();if(v){p.text=v}p.topic=$('#edTopic').value.trim();p.action=$('#edAct').value.trim();p.target=$('#edTgt').value.trim();editing=null;render();save()}
  else if(a==='del'){const i=cur.points.indexOf(p);cur.points.splice(i,1);render();save();toast('Point deleted')}
  else if(a==='copy'){try{await navigator.clipboard.writeText(minutesText());toast('Minutes copied. Paste in WhatsApp.')}catch(err){showText()}}
+ else if(a==='wordShare'){if(cur.sumBusy||cur.points.some(p=>p.busy)){toast('Wait, AI is still improving a point.');return}shareWord()}
+ else if(a==='wordDl'){downloadWord()}
  else if(a==='impAll'){for(const q of cur.points.filter(x=>!x.improved)){await improve(q,false);if(!q.improved)break}}
 });
 function showText(){openSheet(`<h2>Minutes text</h2><p class="note">Select all and copy.</p><textarea class="ed" style="min-height:300px" readonly>${esc(minutesText())}</textarea>`)}
@@ -388,7 +530,7 @@ function showHist(){
  openSheet(`<h2>Saved meetings</h2>${L.length?`<ul class="hl">${L.map(m=>`<li><button class="o" data-open="${esc(m.id)}">${esc(m.title||'Untitled meeting')}<small>${esc(fmtDate(m.date))} · ${m.points.length} point${m.points.length===1?'':'s'}</small></button><button class="ab" data-del="${esc(m.id)}" aria-label="Delete meeting">${ic('trash')}</button></li>`).join('')}</ul>`:'<p class="note">No saved meetings yet.</p>'}<p class="note">Meetings are saved on this phone only. Clearing Chrome data deletes them, so share each meeting on WhatsApp as your record.</p>`);
 }
 $('#bHist').addEventListener('click',showHist);
-$('#bNew').addEventListener('click',()=>{if(recording)return;cur=newMeeting();editing=null;fillHead();render();$('#fTitle').focus();toast('New meeting started')});
+$('#bNew').addEventListener('click',()=>{if(recording)return;cur=newMeeting();editing=null;editSum=false;fillHead();render();$('#fTitle').focus();toast('New meeting started')});
 
 /* ---- settings ---- */
 function openSettings(){
@@ -400,7 +542,7 @@ function openSettings(){
  <p class="note">Speak in this language; the minutes are always written in English.</p>
  <p class="note" id="sMsg" role="status"></p>
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 4</p>`);
+ <p class="note">App version 6</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
