@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00463c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300463c'/%3E%3Crect x='24' y='12' width='16' height='26' rx='8' fill='%23e6f5c8'/%3E%3Cpath d='M16 32a16 16 0 0 0 32 0M32 48v6' stroke='%23e6f5c8' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>Meeting Minutes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, quick field tool for a GM in a meeting; plain words, big targets.
+   IDEA: a WhatsApp-style chat where each short note becomes a clean minute line.
+   PICTURE: the minutes sheet itself: numbered polished points, originals beneath.
+   COLOUR and TYPE: deep green app bar, white sheet, lime-white chips, coral for recording. Inter Tight + Inter.
+   LAYOUT: phone column; app bar, meeting header, points, composer pinned at the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#0b1412);--sheet:light-dark(#fff,#13201d);--ink:light-dark(#11201c,#e8f0ec);--mut:light-dark(#5d6d68,#93a6a0);--line:light-dark(#dfe7e3,#24342f);--g:#00463c;--g2:light-dark(#00463c,#7fd3b8);--lime:light-dark(#e6f5c8,#22352a);--coral:#ff6f59;--chip:light-dark(#f1f5f3,#1a2a26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #7fd3b8;outline-offset:2px}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+ <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></symbol>
+</svg>
+
+<style>
+.app{max-width:640px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--sheet);box-shadow:0 0 0 1px var(--line)}
+.bar{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;display:flex;align-items:center;gap:4px;padding:10px 8px 10px 16px}
+.bar h1{font:700 20px/1.1 "Inter Tight",sans-serif;margin:0;flex:1}
+.bar small{display:block;font:500 12px Inter;color:#cfe9dc;margin-top:3px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:inherit}
+.ib:hover{background:rgba(255,255,255,.12)}
+</style>
+<div class="app">
+<header class="bar">
+ <h1>Meeting Minutes<small id="saveState">Ready</small></h1>
+ <button class="ib" id="bHist" aria-label="Saved meetings"><svg class="ico"><use href="#i-hist"/></svg></button>
+ <button class="ib" id="bNew" aria-label="New meeting"><svg class="ico"><use href="#i-plus"/></svg></button>
+ <button class="ib" id="bSet" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+</header>
+
+<style>
+.head{padding:18px 16px 8px;border-bottom:1px solid var(--line)}
+.ttl{width:100%;border:0;background:none;font:700 26px/1.15 "Inter Tight",sans-serif;padding:4px 0;outline:0}
+.ttl::placeholder{color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.fld{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+.fld input{font-size:16px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+.fld.w{grid-column:1/-1}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tg{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:var(--g2);border-radius:99px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px}
+.tg input{accent-color:var(--g);width:18px;height:18px;margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.seg button{padding:8px 14px;min-height:40px;font-size:14px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+</style>
+<section class="head">
+ <input class="ttl" id="fTitle" placeholder="Meeting heading" aria-label="Meeting heading">
+ <div class="grid">
+  <label class="fld">Date<input type="date" id="fDate"></label>
+  <label class="fld">Venue<input id="fVenue" placeholder="e.g. Head Office"></label>
+  <label class="fld">Chaired by<input id="fChair" placeholder="e.g. GM (Operations)"></label>
+  <label class="fld">Organisation<input id="fOrg" placeholder="Company name"></label>
+  <label class="fld w">Attendees<input id="fAtt" placeholder="Names, separated by commas"></label>
+ </div>
+ <div class="opts">
+  <label class="tg"><input type="checkbox" id="oAuto" checked> Auto-improve each point</label>
+  <div class="seg" role="group" aria-label="Writing style"><button data-style="formal" aria-pressed="true">Formal</button><button data-style="simple" aria-pressed="false">Simple</button></div>
+ </div>
+ <p class="note" id="keyNote" hidden style="background:var(--lime);color:var(--g2);padding:10px 12px;border-radius:10px">AI is not set up yet. Tap the ⚙ settings button at the top and paste your free Gemini key.</p>
+ <p class="note" id="sampleNote" hidden>This is a sample meeting to show how it works. Tap + to start a fresh one.</p>
+</section>
+
+<style>
+.pts{flex:1;padding:12px 12px 150px;display:flex;flex-direction:column;gap:10px}
+.pt{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
+.n{width:32px;height:32px;border-radius:50%;background:var(--lime);color:var(--g2);display:grid;place-items:center;font:700 15px "Inter Tight"}
+.tx{font-size:17px;line-height:1.5;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.or{font-size:13px;color:var(--mut);margin:6px 0 0;overflow-wrap:anywhere}
+.or b{font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ab{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:99px;background:var(--chip);font-size:14px;font-weight:500}
+.ab .ico{width:18px;height:18px}
+.ab.ai{background:var(--g);color:#fff}
+.ab:disabled{opacity:.55;cursor:default}
+.busy .tx{color:var(--mut)}
+.busy .ai .ico{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ed{width:100%;min-height:90px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--chip);resize:vertical}
+.empty{text-align:center;color:var(--mut);padding:36px 16px}
+.empty svg{width:56px;height:56px;color:var(--g2);opacity:.7}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.tb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);text-decoration:none;color:var(--ink);background:var(--sheet)}
+.tb.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.tb .ico{width:20px;height:20px}
+</style>
+<main class="pts" id="pts" aria-live="polite"></main>
+
+<style>
+.comp{position:fixed;left:0;right:0;bottom:0;z-index:6;pointer-events:none}
+.ci{max-width:640px;margin:0 auto;padding:8px 8px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;background:linear-gradient(transparent,var(--bg) 30%);pointer-events:auto}
+.box{flex:1;background:var(--sheet);border:1px solid var(--line);border-radius:24px;padding:4px 6px 4px 16px;box-shadow:0 2px 10px rgba(0,0,0,.08);display:flex;align-items:flex-end;min-height:50px}
+.box textarea{flex:1;border:0;background:none;resize:none;outline:0;font-size:16px;line-height:1.4;padding:11px 0;max-height:140px}
+.fab{width:52px;height:52px;flex:none;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,70,60,.35)}
+.fab .ico{width:24px;height:24px}
+.rec{flex:1;display:none;align-items:center;gap:8px;background:var(--sheet);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 14px;min-height:50px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.on .rec{display:flex}.on .box,.on #bMain{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--coral);flex:none;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.tm{font:600 15px Inter;font-variant-numeric:tabular-nums;flex:none}
+.live{flex:1;font-size:15px;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.live b{color:var(--ink);font-weight:500}
+.cx{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--coral);flex:none}
+.fab.go{display:none;background:var(--coral)}
+.on .fab.go{display:grid}
+</style>
+<div class="comp" id="comp">
+ <div class="ci">
+  <div class="box"><textarea id="inp" rows="1" placeholder="Type a short point…"></textarea></div>
+  <div class="rec" role="status"><span class="dot"></span><span class="tm" id="tm">0:00</span><span class="live" id="live">Listening… speak your point</span><button class="cx" id="bCancel" aria-label="Cancel recording"><svg class="ico"><use href="#i-trash"/></svg></button></div>
+  <button class="fab" id="bMain" aria-label="Record voice"><svg class="ico"><use href="#i-mic" id="mainUse"/></svg></button>
+  <button class="fab go" id="bDrop" aria-label="Stop and add point"><svg class="ico"><use href="#i-send"/></svg></button>
+ </div>
+</div>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9;display:none;align-items:flex-end;justify-content:center}
+.scrim.show{display:flex}
+.sheet{background:var(--sheet);width:100%;max-width:640px;max-height:80vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{font:700 20px "Inter Tight";margin:0 0 10px}
+.hl{list-style:none;margin:0;padding:0}
+.hl li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.hl button.o{flex:1;text-align:left;padding:12px 4px;min-height:56px}
+.hl small{display:block;color:var(--mut);font-size:13px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#11201c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+</style>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ic=n=>`<svg class="ico"><use href="#i-${n}"/></svg>`;
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)};
+
+const LS='mom.v1';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}};
+const lsSet=v=>{try{localStorage.setItem(LS,JSON.stringify(v))}catch(e){}};
+let store=lsGet();
+let all=store.meetings||{};
+let prefs=store.prefs||{auto:true,style:'formal',org:''};
+const newMeeting=()=>({id:uid('m'),title:'',date:today(),venue:'',chair:'',org:prefs.org||'',att:'',points:[],updated:Date.now()});
+const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly branch review',date:today(),venue:'Head Office',chair:'GM (Operations)',org:'',att:'Branch Managers, Accounts, Audit',updated:0,points:[
+ {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',text:'Delays at the Pune hub over the last two weeks were discussed. The Branch Manager was directed to resolve the issue by Friday.',improved:true},
+ {id:'p2',raw:'pending POD more than 30 days - accounts send list to all branches',text:'pending POD more than 30 days - accounts send list to all branches',improved:false}]});
+let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||sampleMeeting();
+
+const setState=t=>$('#saveState').textContent=t;
+const hasKey=()=>!!(prefs.key||'').trim();
+const keyNote=()=>{$('#keyNote').hidden=hasKey()};
+
+/* ---- persistence (on this phone) ---- */
+function clean(m){return JSON.parse(JSON.stringify(m,(k,v)=>k==='busy'?undefined:v))}
+function save(){
+ if(cur.sample){cur.sample=false;cur.id=uid('m');$('#sampleNote').hidden=true}
+ cur.updated=Date.now();all[cur.id]=clean(cur);store.meetings=all;store.prefs=prefs;lsSet(store);
+ setState('Saved on this phone');
+}
+function savePrefs(){store.prefs=prefs;lsSet(store)}
+function del(id){delete all[id];store.meetings=all;lsSet(store)}
+
+/* ---- header fields ---- */
+const F={fTitle:'title',fDate:'date',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att'};
+function fillHead(){for(const k in F)$('#'+k).value=cur[F[k]]||'';$('#sampleNote').hidden=!cur.sample}
+for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;if(k==='fOrg'){prefs.org=e.target.value}save();updShare()});
+$('#oAuto').checked=prefs.auto!==false;
+$('#oAuto').addEventListener('change',e=>{prefs.auto=e.target.checked;savePrefs()});
+if(!prefs.style)prefs.style='formal';
+document.querySelectorAll('.seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.style===prefs.style);b.addEventListener('click',()=>{prefs.style=b.dataset.style;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));savePrefs()})});
+
+/* ---- render points ---- */
+let editing=null;
+function render(){
+ const P=cur.points;
+ const list=P.length?P.map((p,i)=>`<article class="pt${p.busy?' busy':''}" data-id="${esc(p.id)}"><span class="n">${i+1}</span><div>
+  ${editing===p.id?`<textarea class="ed" id="edT">${esc(p.text)}</textarea><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
+  `<p class="tx">${esc(p.busy?'Improving…':p.text)}</p>${p.raw&&p.raw!==p.text?`<p class="or"><b>Original:</b> ${esc(p.raw)}</p>`:''}
+  <div class="acts"><button class="ab ai" data-a="imp" ${p.busy?'disabled':''}>${ic('spark')}${p.improved?'Improve again':'Improve sentence'}</button>
+  ${p.improved&&p.raw?`<button class="ab" data-a="undo">Use original</button>`:''}
+  <button class="ab" data-a="edit" aria-label="Edit">${ic('edit')}Edit</button>
+  <button class="ab" data-a="del" aria-label="Delete point">${ic('trash')}</button></div>`}
+ </div></article>`).join(''):`<div class="empty"><svg class="ico"><use href="#i-mic"/></svg><p>No points yet.<br>Type a short note below, or tap the mic and speak.</p></div>`;
+ const tools=P.length?`<div class="tools">
+  <a class="tb wa" id="waLink" href="#" target="_blank" rel="noopener">${ic('share')}Share on WhatsApp</a>
+  <button class="tb" data-a="copy">${ic('copy')}Copy minutes</button>
+  ${P.some(p=>!p.improved)?`<button class="tb" data-a="impAll">${ic('spark')}Improve all</button>`:''}</div>`:'';
+ $('#pts').innerHTML=list+tools;updShare();
+ if(editing){const t=$('#edT');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
+}
+function minutesText(){
+ const L=['*MINUTES OF MEETING*'];
+ if(cur.org)L.push('*'+cur.org.trim()+'*');
+ if(cur.title)L.push('*Subject:* '+cur.title.trim());
+ L.push('*Date:* '+fmtDate(cur.date)+(cur.venue?'  |  *Venue:* '+cur.venue.trim():''));
+ if(cur.chair)L.push('*Chaired by:* '+cur.chair.trim());
+ if(cur.att)L.push('*Attendees:* '+cur.att.trim());
+ L.push('');cur.points.forEach((p,i)=>L.push((i+1)+'. '+p.text.trim()));
+ return L.join('\n');
+}
+function updShare(){const a=$('#waLink');if(a)a.href='https://wa.me/?text='+encodeURIComponent(minutesText())}
+
+/* ---- AI ---- */
+function prompt(p,again){
+ const style=prefs.style==='simple'?'simple, clear everyday business English with short sentences':'formal minutes-of-meeting English, as used in official corporate minutes';
+ return `You write the official minutes of a management meeting at an Indian logistics and transport company (goods & parcel transport, branches, hubs, LR, POD, freight, vehicles, drivers, collections).
+The General Manager typed or spoke this short note during the meeting:
+"""${p.raw||p.text}"""
+${again?`An earlier rewrite was:\n"""${p.text}"""\nGive a different, clearer and better rewrite.\n`:''}
+Rewrite it as one or two correct, meaningful English sentences in ${style}.
+Rules:
+- Keep every fact, name, place, branch, number, amount (₹, lakh, crore), date and deadline exactly. Add no new facts.
+- If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, understand the meaning and write it in English.
+- Expand short forms (pls, tgt, asap, BM = Branch Manager, wk = week) when the meaning is clear; keep standard terms like POD, LR, GST, MIS as they are.
+- Where it fits, use minutes phrasing such as "It was decided that…", "The GM directed … to …", "It was noted that…". State who is responsible and by when if the note says so.
+Reply with only the final sentence(s): no quotes, no numbering, no explanation.`;
+}
+/* Google Gemini (free tier). The key is kept only on this phone. */
+const API='https://generativelanguage.googleapis.com/v1beta/';
+const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
+async function pickModels(key){
+ const r=await fetch(API+'models?pageSize=200&key='+encodeURIComponent(key));
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){const e=new Error((j.error&&j.error.message)||'Key check failed');e.status=r.status;throw e}
+ const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
+  .filter(n=>/^gemini-/.test(n)&&/flash/.test(n)&&!/image|tts|audio|live|embed|exp|thinking|native|computer/.test(n));
+ const score=n=>ver(n)*10-(/preview/.test(n)?3:0)-(/lite/.test(n)?1:0)-(/\d{3,}/.test(n.replace(/gemini-\d+(\.\d+)?/,''))?2:0);
+ ok.sort((a,b)=>score(b)-score(a));
+ if(!ok.length)throw new Error('No free Gemini Flash model found for this key');
+ return ok;
+}
+async function gen(text,model,key){
+ const r=await fetch(API+'models/'+model+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.4}})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){const e=new Error((j.error&&j.error.message)||'AI error');e.status=r.status;throw e}
+ const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
+ return parts.filter(x=>!x.thought&&x.text).map(x=>x.text).join('').trim();
+}
+async function ask(text){
+ const key=(prefs.key||'').trim();
+ if(!prefs.models||!prefs.models.length){prefs.models=await pickModels(key);savePrefs()}
+ let last;
+ for(const m of prefs.models.slice(0,4)){
+  try{return await gen(text,m,key)}catch(e){last=e;
+   if(e.status===404){prefs.models=null;savePrefs();break}
+   if(e.status===400||e.status===401||e.status===403)throw e}
+ }
+ throw last||new Error('AI error');
+}
+async function improve(p,again){
+ if(!hasKey()){toast('Set up the free AI key first (⚙ at the top).');openSettings();return}
+ if(!navigator.onLine){toast('No internet. Point is saved; tap Improve later.');return}
+ p.busy=true;render();
+ try{const t=(await ask(prompt(p,again))).replace(/^["“]+|["”]+$/g,'').trim();
+  if(t){if(!p.raw)p.raw=p.text;p.text=t;p.improved=true}
+ }catch(e){
+  if(e.status===429)toast('Free AI limit reached for now. Try again in a minute, or later today.');
+  else if(e.status===400||e.status===401||e.status===403)toast('The AI key is not working. Check it in ⚙ Settings.');
+  else toast('Could not improve this point. Check internet and try again.');
+ }
+ p.busy=false;render();save();
+}
+function addPoint(text){
+ const p={id:uid('p'),raw:text,text,improved:false};
+ cur.points.push(p);render();save();
+ requestAnimationFrame(()=>window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}));
+ if(prefs.auto!==false&&hasKey())improve(p,false);
+}
+
+$('#pts').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,art=b.closest('.pt'),p=art&&cur.points.find(x=>x.id===art.dataset.id);
+ if(a==='imp')improve(p,p.improved);
+ else if(a==='undo'){p.text=p.raw;p.improved=false;render();save()}
+ else if(a==='edit'){editing=p.id;render()}
+ else if(a==='cancelEd'){editing=null;render()}
+ else if(a==='saveEd'){const v=$('#edT').value.trim();if(v){p.text=v}editing=null;render();save()}
+ else if(a==='del'){const i=cur.points.indexOf(p);cur.points.splice(i,1);render();save();toast('Point deleted')}
+ else if(a==='copy'){try{await navigator.clipboard.writeText(minutesText());toast('Minutes copied. Paste in WhatsApp.')}catch(err){showText()}}
+ else if(a==='impAll'){for(const q of cur.points.filter(x=>!x.improved)){await improve(q,false);if(!q.improved)break}}
+});
+function showText(){openSheet(`<h2>Minutes text</h2><p class="note">Select all and copy.</p><textarea class="ed" style="min-height:300px" readonly>${esc(minutesText())}</textarea>`)}
+
+/* ---- composer ---- */
+const inp=$('#inp');
+function setMain(){const has=inp.value.trim().length>0;$('#mainUse').setAttribute('href',has?'#i-send':'#i-mic');$('#bMain').setAttribute('aria-label',has?'Add point':'Record voice')}
+inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';setMain()});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();sendTyped()}});
+function sendTyped(){const v=inp.value.trim();if(!v)return;inp.value='';inp.style.height='auto';setMain();addPoint(v)}
+
+let finalTxt='',partial='',recT,recS=0,recording=false;
+function showLive(){const t=(finalTxt+' '+partial).trim();$('#live').innerHTML=t?`<b>${esc(t)}</b>`:'Listening… speak your point'}
+function recUI(on){recording=on;$('#comp').classList.toggle('on',on);clearInterval(recT);
+ if(on){recS=Date.now();$('#tm').textContent='0:00';recT=setInterval(()=>{const s=Math.floor((Date.now()-recS)/1000);$('#tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500)}}
+/* Chrome's built-in speech recognition (free) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,stopWait=null;
+function startRec(){
+ rec=new SR();rec.lang=prefs.lang||'en-IN';rec.continuous=true;rec.interimResults=true;
+ rec.onresult=e=>{let p='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalTxt+=(finalTxt?' ':'')+r[0].transcript.trim();else p+=r[0].transcript}partial=p;showLive()};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){recUI(false);toast('Microphone blocked. Allow mic for this site in Chrome settings.')}else if(e.error==='network'){toast('Voice needs internet.')}};
+ rec.onend=()=>{if(stopWait){const f=stopWait;stopWait=null;f()}else if(recording){try{rec.start()}catch(err){}}};
+ rec.start();
+}
+function stopRec(){return new Promise(res=>{if(!rec)return res();stopWait=res;try{rec.stop()}catch(e){res()}setTimeout(()=>{if(stopWait){stopWait=null;res()}},1500)})}
+$('#bMain').addEventListener('click',()=>{
+ if(inp.value.trim())return sendTyped();
+ if(!SR){openSheet(`<h2>Voice recording</h2><p>Live voice works in <b>Google Chrome</b> on Android. Please open this link in Chrome.</p><p>Or tap the <b>microphone key on your phone keyboard</b> (Gboard) inside the text box and speak. The app will still turn it into a proper sentence.</p><button class="tb wa" data-close>OK</button>`);return}
+ finalTxt='';partial='';showLive();recUI(true);
+ try{startRec()}catch(e){recUI(false);toast('Could not start the microphone. Try again.')}
+});
+$('#bDrop').addEventListener('click',async()=>{
+ $('#live').textContent='Finishing…';
+ recording=false;await stopRec();
+ const t=(finalTxt+' '+partial).trim();recUI(false);
+ if(t)addPoint(t);else toast('No speech heard. Try again.');
+});
+$('#bCancel').addEventListener('click',async()=>{recording=false;await stopRec();recUI(false);finalTxt='';partial='';toast('Recording discarded')});
+
+/* ---- sheets: history ---- */
+function openSheet(h){$('#sheet').innerHTML=h;$('#scrim').classList.add('show')}
+function closeSheet(){$('#scrim').classList.remove('show')}
+$('#scrim').addEventListener('click',e=>{
+ if(e.target.id==='scrim'||e.target.closest('[data-close]'))return closeSheet();
+ const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+ if(o){cur=all[o.dataset.open];editing=null;fillHead();render();closeSheet()}
+ if(d){const id=d.dataset.del;if(d.dataset.sure){del(id);if(cur.id===id){cur=newMeeting();fillHead();render()}showHist()}else{d.dataset.sure=1;d.innerHTML='Delete?';d.style.color='var(--coral)'}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function showHist(){
+ const L=Object.values(all).filter(m=>m.points.length||m.title).sort((a,b)=>b.updated-a.updated);
+ openSheet(`<h2>Saved meetings</h2>${L.length?`<ul class="hl">${L.map(m=>`<li><button class="o" data-open="${esc(m.id)}">${esc(m.title||'Untitled meeting')}<small>${esc(fmtDate(m.date))} · ${m.points.length} point${m.points.length===1?'':'s'}</small></button><button class="ab" data-del="${esc(m.id)}" aria-label="Delete meeting">${ic('trash')}</button></li>`).join('')}</ul>`:'<p class="note">No saved meetings yet.</p>'}<p class="note">Meetings are saved on this phone only. Clearing Chrome data deletes them, so share each meeting on WhatsApp as your record.</p>`);
+}
+$('#bHist').addEventListener('click',showHist);
+$('#bNew').addEventListener('click',()=>{if(recording)return;cur=newMeeting();editing=null;fillHead();render();$('#fTitle').focus();toast('New meeting started')});
+
+/* ---- settings ---- */
+function openSettings(){
+ const L=[['en-IN','English (India)'],['hi-IN','Hindi'],['kn-IN','Kannada'],['mr-IN','Marathi'],['te-IN','Telugu'],['ta-IN','Tamil'],['gu-IN','Gujarati']];
+ openSheet(`<h2>Settings</h2>
+ <label class="fld">Free Gemini AI key<input id="sKey" type="password" autocomplete="off" placeholder="Paste key starting with AIza…" value="${esc(prefs.key||'')}"></label>
+ <p class="note">Get it free at <b>aistudio.google.com</b> → Get API key. The key stays only on this phone. Do not add billing to that Google account, so it always stays free.</p>
+ <label class="fld" style="margin-top:12px">Voice language<select id="sLang" style="font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:8px">${L.map(([v,n])=>`<option value="${v}"${(prefs.lang||'en-IN')===v?' selected':''}>${n}</option>`).join('')}</select></label>
+ <p class="note">Speak in this language; the minutes are always written in English.</p>
+ <p class="note" id="sMsg" role="status"></p>
+ <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>`);
+ $('#sSave').addEventListener('click',async()=>{
+  const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
+  if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
+  const msg=$('#sMsg');if(!k){msg.textContent='Saved. AI is off until you add a key.';return}
+  msg.textContent='Testing the key…';
+  try{const t=await ask('Reply with the single word: OK');msg.textContent='Key works. AI is ready ('+prefs.models[0]+').'}
+  catch(e){prefs.models=null;savePrefs();msg.textContent=e.status===429?'Key saved. Free limit is busy right now; try again in a minute.':'This key did not work: '+e.message}
+ });
+}
+$('#bSet').addEventListener('click',openSettings);
+
+fillHead();render();setMain();keyNote();setState(Object.keys(all).length?'Saved on this phone':'Ready');
+}
+</script>
+</body>
+</html>
