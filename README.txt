@@ -1,4 +1,4 @@
-MEETING MINUTES APP - App version 9
+MEETING MINUTES APP - App version 10
 ====================================
 
 Free app for writing meeting minutes on an Android phone.
@@ -45,14 +45,22 @@ README.txt     - this guide (optional to upload)
 
 4. HOW TO USE
 -------------
-- Tap + to start a new meeting. Fill in heading, time, chaired by, venue,
-  prepared by, organisation, attendees and circulated to (date fills itself).
+- Tap + to start a new meeting. Fill in heading (e.g. Senior Management Meeting),
+  meeting date, venue, and Signed by + Designation for the signature at the end.
+  Everything else is optional.
 - Choose a style: Detailed (2-4 sentences), Formal, or Simple.
 - Type a short note and tap send, or tap the mic, speak, and tap the red arrow.
-  The AI writes a proper minute and fills Topic, Action by and Target when the note says so.
+  The AI writes the minute in directive style ("All Area Heads should..."),
+  gives it a heading (e.g. "Excess Vehicles Parked") and fills Action when the note says so.
+- In Edit: start a line with "•" for a bullet. For a table, type each row with "|",
+  e.g.  Commodity | Rate per kg | From | To | Action
 - Each point: Improve again, Use original, Edit, Delete.
 - "Write summary" adds a short overview at the top.
 - Share: "Share on WhatsApp" (text), "Share Word file", "Download Word", "Copy minutes".
+  The Word file follows the Senior Management Meeting format: Date at top right,
+  bold heading line, "Important Points", numbered headings, Action lines,
+  page numbers, and the signatory name and designation at the end.
+  The Date at the top is the day you download the file.
 - History (clock icon) opens past meetings.
 - Settings: voice language (English, Hindi, Kannada, Marathi, Telugu, Tamil, Gujarati).
   Minutes are always written in English.

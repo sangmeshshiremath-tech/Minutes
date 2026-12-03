@@ -82,14 +82,16 @@ button{cursor:pointer;border:0;background:none}
 <section class="head">
  <input class="ttl" id="fTitle" placeholder="Meeting heading" aria-label="Meeting heading">
  <div class="grid">
-  <label class="fld">Date<input type="date" id="fDate"></label>
+  <label class="fld">Meeting date<input type="date" id="fDate"></label>
   <label class="fld">Time<input id="fTime" placeholder="e.g. 11:00 AM"></label>
   <label class="fld">Chaired by<input id="fChair" placeholder="e.g. CMD Sir"></label>
   <label class="fld">Venue<input id="fVenue" placeholder="e.g. Head Office"></label>
   <label class="fld">Prepared by<input id="fPrep" placeholder="e.g. GM (Operations)"></label>
   <label class="fld">Organisation<input id="fOrg" placeholder="Company name"></label>
   <label class="fld w">Attendees<input id="fAtt" placeholder="Names, separated by commas"></label>
-  <label class="fld w">Circulated to<input id="fCirc" placeholder="e.g. All Branch Managers, Accounts, Internal Audit"></label>
+  <label class="fld w">Circulated to<input id="fCirc" placeholder="e.g. All Area Heads, CFO, Internal Audit"></label>
+  <label class="fld">Signed by (name)<input id="fSign" placeholder="e.g. Dr. Anand Sankeshwar"></label>
+  <label class="fld">Designation<input id="fDesig" placeholder="e.g. Managing Director"></label>
  </div>
  <div class="opts">
   <label class="tg"><input type="checkbox" id="oAuto" checked> Auto-improve each point</label>
@@ -114,7 +116,8 @@ button{cursor:pointer;border:0;background:none}
 .busy .tx{color:var(--mut)}
 .busy .ai .ico{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.tp{display:inline-block;font-size:12px;font-weight:600;color:var(--g2);background:var(--lime);border-radius:6px;padding:2px 8px;margin-top:4px}
+.scroll{overflow-x:auto}.mt{border-collapse:collapse;font-size:14px;margin:6px 0;white-space:normal}.mt th,.mt td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.mt th{background:var(--chip)}
+.tp{display:block;font:700 italic 16px/1.3 Inter,sans-serif;color:var(--g2);margin-top:5px}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:8px 0 0}
 .meta span b{color:var(--mut);font-weight:500}
 .sum{padding:14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
@@ -192,7 +195,7 @@ let store=lsGet();
 let all=store.meetings||{};
 let prefs=store.prefs||{auto:true,style:'detailed',org:''};
 if(!prefs.v5){prefs.v5=1;prefs.style='detailed'}
-const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:'',org:'',att:'',prep:'',circ:'',summary:'',points:[],updated:Date.now()});
+const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:'',org:'',att:'',prep:'',circ:'',sign:'',desig:'',summary:'',points:[],updated:Date.now()});
 const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly review meeting with CMD',date:today(),time:'11:00 AM',venue:'Head Office',chair:'CMD Sir',org:'',att:'GM (Operations), Branch Managers, Accounts, Internal Audit',prep:'GM (Operations)',circ:'All Branch Managers, Accounts, Internal Audit',summary:'',updated:0,points:[
  {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',topic:'Operations',text:'The CMD reviewed the delays in consignment movement at the Pune hub over the last two weeks. The Branch Manager, Pune, was directed to identify the cause of the delays and resolve the issue by Friday.',action:'Branch Manager, Pune',target:'Friday',improved:true},
  {id:'p2',raw:'pending POD more than 30 days - accounts send list to all branches',text:'pending POD more than 30 days - accounts send list to all branches',improved:false}]});
@@ -219,7 +222,7 @@ function savePrefs(){store.prefs=prefs;lsSet(store)}
 function del(id){delete all[id];store.meetings=all;lsSet(store)}
 
 /* ---- header fields ---- */
-const F={fTitle:'title',fDate:'date',fTime:'time',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att',fPrep:'prep',fCirc:'circ'};
+const F={fTitle:'title',fDate:'date',fTime:'time',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att',fPrep:'prep',fCirc:'circ',fSign:'sign',fDesig:'desig'};
 function fillHead(){for(const k in F)$('#'+k).value=cur[F[k]]||'';$('#sampleNote').hidden=!cur.sample}
 for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;save();updShare()});
 $('#oAuto').checked=prefs.auto!==false;
@@ -228,6 +231,12 @@ if(!prefs.style)prefs.style='detailed';
 document.querySelectorAll('.seg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.style===prefs.style);b.addEventListener('click',()=>{prefs.style=b.dataset.style;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));savePrefs()})});
 
 /* ---- render points ---- */
+function txtHtml(t){
+ const lines=String(t||'').split(/\n/);let out='',tb=[];
+ const flush=()=>{if(tb.length){out+='<div class="scroll"><table class="mt">'+tb.map((r,i)=>'<tr>'+r.map(c=>(i?'<td>':'<th>')+esc(c)+(i?'</td>':'</th>')).join('')+'</tr>').join('')+'</table></div>';tb=[]}};
+ for(const l of lines){if(l.includes('|')&&l.split('|').length>=2){tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));continue}flush();out+=esc(l)+'\n'}
+ flush();return out.replace(/\n$/,'');
+}
 let editing=null,editSum=false;
 function render(){
  const P=cur.points;
@@ -236,9 +245,9 @@ function render(){
   `<p class="tx" style="font-size:16px">${cur.sumBusy?'Writing summary…':cur.summary?esc(cur.summary):'<span style="color:var(--mut)">Optional. After adding all points, tap "Write summary" for a short overview at the top of the minutes.</span>'}</p>
   <div class="acts"><button class="ab ai" data-a="sumAI" ${cur.sumBusy?'disabled':''}>${ic('spark')}${cur.summary?'Rewrite summary':'Write summary'}</button>${cur.summary?`<button class="ab" data-a="sumEdit">${ic('edit')}Edit</button>`:''}</div>`}</section>`:'';
  const list=P.length?P.map((p,i)=>`<article class="pt${p.busy?' busy':''}" data-id="${esc(p.id)}"><span class="n">${i+1}</span><div>
-  ${editing===p.id?`<div class="ef"><input id="edTopic" placeholder="Topic, e.g. Operations" value="${esc(p.topic||'')}"><textarea class="ed" id="edT">${esc(p.text)}</textarea><input id="edAct" placeholder="Action by (person or department)" value="${esc(p.action||'')}"><input id="edTgt" placeholder="Target date" value="${esc(p.target||'')}"></div><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
-  `${p.topic&&!p.busy?`<span class="tp">${esc(p.topic)}</span>`:''}<p class="tx">${esc(p.busy?'Improving…':p.text)}</p>
-  ${(p.action||p.target)&&!p.busy?`<p class="meta">${p.action?`<span><b>Action by:</b> ${esc(p.action)}</span>`:''}${p.target?`<span><b>Target:</b> ${esc(p.target)}</span>`:''}</p>`:''}
+  ${editing===p.id?`<div class="ef"><input id="edTopic" placeholder="Heading, e.g. Excess Vehicles Parked" value="${esc(p.topic||'')}"><textarea class="ed" id="edT">${esc(p.text)}</textarea><p class="note" style="margin:0">Start a line with • for a bullet. For a table, type each row like: Commodity | Rate | From | To</p><input id="edAct" placeholder="Action (e.g. All Area Heads, CFO)" value="${esc(p.action||'')}"><input id="edTgt" placeholder="Target date" value="${esc(p.target||'')}"></div><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
+  `${p.topic&&!p.busy?`<span class="tp">${esc(p.topic)} :</span>`:''}<p class="tx">${p.busy?'Improving…':txtHtml(p.text)}</p>
+  ${(p.action||p.target)&&!p.busy?`<p class="meta">${p.action?`<span><b>Action :</b> ${esc(p.action)}</span>`:''}${p.target?`<span><b>Target :</b> ${esc(p.target)}</span>`:''}</p>`:''}
   ${p.raw&&p.raw!==p.text?`<p class="or"><b>Original:</b> ${esc(p.raw)}</p>`:''}
   <div class="acts"><button class="ab ai" data-a="imp" ${p.busy?'disabled':''}>${ic('spark')}${p.improved?'Improve again':'Improve sentence'}</button>
   ${p.improved&&p.raw?`<button class="ab" data-a="undo">Use original</button>`:''}
@@ -256,19 +265,26 @@ function render(){
  if(editSum){const t=$('#sumT');if(t)t.focus()}
 }
 function minutesText(){
- const L=['*MINUTES OF MEETING*'];
- if(cur.org)L.push('*'+cur.org.trim()+'*');
- if(cur.title)L.push('*Subject:* '+cur.title.trim());
- L.push('*Date:* '+fmtDate(cur.date)+(cur.time?', '+cur.time.trim():'')+(cur.venue?'  |  *Venue:* '+cur.venue.trim():''));
- if(cur.chair)L.push('*Chaired by:* '+cur.chair.trim());
- if(cur.att)L.push('*Attendees:* '+cur.att.trim());
- if(cur.summary){L.push('','*Summary*',cur.summary.trim())}
- L.push('','*Points discussed and decisions*');
- cur.points.forEach((p,i)=>{L.push('');L.push((i+1)+'. '+(p.topic?'*'+p.topic.trim()+':* ':'')+p.text.trim());
-  const m=[p.action?'Action by: '+p.action.trim():'',p.target?'Target: '+p.target.trim():''].filter(Boolean).join('  |  ');
-  if(m)L.push('    _'+m+'_')});
- if(cur.prep)L.push('','*Prepared by:* '+cur.prep.trim());
- if(cur.circ)L.push('*Circulated to:* '+cur.circ.trim());
+ const L=[];
+ const o=ordDate(today()),md=ordDate(cur.date);
+ L.push('Date: '+(o?o.d+o.sfx+o.rest:''));
+ L.push('');
+ L.push('*_'+String(cur.title||'Meeting').trim().replace(/[.\s]+$/,'')+(cur.venue?' held at '+cur.venue.trim():'')+(md?' on '+md.d+md.sfx+md.rest:'')+(cur.time?' at '+cur.time.trim():'')+'._*');
+ if(cur.chair)L.push('*Chaired by :* '+cur.chair.trim());
+ if(cur.att)L.push('*Present :* '+cur.att.trim());
+ if(cur.summary){L.push('',cur.summary.trim())}
+ L.push('','*Important Points*');
+ cur.points.forEach((p,i)=>{L.push('');
+  const lines=String(p.text||'').split(/\n/).map(l=>l.trim()).filter(Boolean);
+  if(p.topic)L.push('*'+(i+1)+'. '+String(p.topic).trim().replace(/\s*:?\s*$/,'')+' :*');
+  else L.push('*'+(i+1)+'.* '+(lines.shift()||''));
+  lines.forEach(l=>L.push('   '+l.replace(/^[-*·o]\s+/,'• ')));
+  if(p.action)L.push('   *Action :* '+String(p.action).trim());
+  if(p.target)L.push('   *Target :* '+String(p.target).trim());
+ });
+ if(cur.circ)L.push('','*Copy to :* '+cur.circ.trim());
+ const sg=String(cur.sign||cur.prep||'').trim();
+ if(sg||cur.desig){L.push('');if(sg)L.push('*'+sg.toUpperCase()+'*');if(cur.desig)L.push('*'+String(cur.desig).trim().toUpperCase()+'*')}
  return L.join('\n');
 }
 /*DOCX-START*/
@@ -296,42 +312,87 @@ function zip(files){
  const all=[...parts,...cen,new Uint8Array(e.buffer)],out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));
  let p=0;for(const a of all){out.set(a,p);p+=a.length}return out;
 }
-function buildDocx(m,dateText){
+function ordDate(s){
+ if(!s)return null;const [y,mo,d]=s.split('-').map(Number);if(!y)return null;
+ const sfx=(d%100>=11&&d%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th');
+ const mon=['January','February','March','April','May','June','July','August','September','October','November','December'][mo-1];
+ return {d:String(d).padStart(2,'0'),sfx,rest:' '+mon+' '+y};
+}
+function buildDocx(m,issueISO){
+ const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
  const x=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
- const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.sz?`<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
- const para=(runs,o={})=>`<w:p><w:pPr>${o.center?'<w:jc w:val="center"/>':''}<w:spacing w:before="${o.before||0}" w:after="${o.after??120}"/></w:pPr>${runs}</w:p>`;
- const cell=(inner,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="top"/></w:tcPr>${inner}</w:tc>`;
- const B='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="9AA9A4"/>`).join('')+'</w:tblBorders>';
- const tbl=(cols,rows)=>`<w:tbl><w:tblPr><w:tblW w:w="${cols.reduce((a,b)=>a+b,0)}" w:type="dxa"/>${B}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>`;
- const W=9638,info=[['Subject',m.title],['Date & time',dateText+(m.time?', '+m.time:'')],['Venue',m.venue],['Chaired by',m.chair],['Attendees',m.att]].filter(r=>String(r[1]||'').trim());
- const infoRows=info.map(([k,v])=>`<w:tr>${cell(para(run(k,{b:true}),{after:0}),2400,{fill:'E6F5C8'})}${cell(para(run(v),{after:0}),W-2400)}</w:tr>`);
- const C=[600,1500,4538,1800,1200],H=(t,c)=>cell(para(run(t,{b:true,color:'FFFFFF'}),{after:0}),c,{fill:'00463C'});
- const lines=t=>String(t||'').split(/\n+/).map(l=>para(run(l),{after:0})).join('')||para('',{after:0});
- const ptRows=[`<w:tr><w:trPr><w:tblHeader/></w:trPr>${H('No.',C[0])}${H('Topic',C[1])}${H('Points discussed and decisions',C[2])}${H('Action by',C[3])}${H('Target',C[4])}</w:tr>`,
-  ...m.points.map((p,i)=>`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(para(run(String(i+1)),{after:0,center:true}),C[0])}${cell(para(run(p.topic||'',{b:true}),{after:0}),C[1])}${cell(lines(p.text),C[2])}${cell(lines(p.action),C[3])}${cell(lines(p.target),C[4])}</w:tr>`)];
- const head=t=>para(run(t,{b:true,sz:24,color:'00463C'}),{before:240,after:100});
- const body=
-  (m.org?para(run(m.org.trim(),{b:true,sz:28,color:'00463C'}),{center:true,after:60}):'')+
-  para(run('MINUTES OF MEETING',{b:true,sz:32}),{center:true,after:240})+
-  (infoRows.length?tbl([2400,W-2400],infoRows):'')+
-  (m.summary?head('Summary')+String(m.summary).split(/\n+/).map(l=>para(run(l),{after:100})).join(''):'')+
-  head('Points discussed and decisions')+
-  (m.points.length?tbl(C,ptRows):para(run('No points recorded.')))+
-  (m.circ?para(run('Circulated to: ',{b:true})+run(m.circ),{before:240,after:0}):'')+
-  para('',{after:480})+
-  tbl([W/2,W/2],[`<w:tr>${cell(para(run('Prepared by: ',{b:true})+run(m.prep||''),{after:480})+para(run('Signature / Date'),{after:0}),W/2)}${cell(para(run('Approved by:',{b:true}),{after:480})+para(run('Signature / Date'),{after:0}),W/2)}</w:tr>`]);
- const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
- const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri" w:eastAsia="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
- const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+ const run=(t,o={})=>`<w:r><w:rPr>${o.b?'<w:b/><w:bCs/>':''}${o.i===false?'':'<w:i/><w:iCs/>'}${o.u?'<w:u w:val="single"/>':''}${o.sup?'<w:vertAlign w:val="superscript"/>':''}${o.sz?`<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>`:''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+ const tab='<w:r><w:tab/></w:r>';
+ const para=(runs,o={})=>`<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}<w:spacing w:before="${o.before||0}" w:after="${o.after??160}" w:line="${o.line||264}" w:lineRule="auto"/>${o.ind?`<w:ind w:left="${o.ind[0]}" w:hanging="${o.ind[1]||0}"/>`:''}<w:jc w:val="${o.jc||'both'}"/></w:pPr>${runs}</w:p>`;
+ const dRuns=(o,opt={})=>o?run(o.d,opt)+run(o.sfx,{...opt,sup:true})+run(o.rest,opt):'';
+ const L1=567,L2=1134;
+ const cell=(inner,w)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${inner}</w:tc>`;
+ const B='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`).join('')+'</w:tblBorders>';
+ const TW=9638-L1;
+ function table(rows){
+  const n=Math.max(...rows.map(r=>r.length));
+  const wt=Array.from({length:n},(_,k)=>Math.min(30,Math.max(6,...rows.map(r=>Math.max(...String(r[k]||'').split(/\s+/).map(z=>z.length*1.6),String(r[k]||'').length/2.2)))));
+  const sum=wt.reduce((a,b)=>a+b,0),ws=wt.map(v=>Math.floor(TW*v/sum));
+  const tr=(r,h)=>`<w:tr>${h?'<w:trPr><w:tblHeader/></w:trPr>':''}${Array.from({length:n},(_,k)=>cell(para(run(r[k]||'',{b:h}),{after:0,jc:h?'center':'left'}),ws[k])).join('')}</w:tr>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${ws.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblInd w:w="${L1}" w:type="dxa"/>${B}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map(v=>`<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${rows.map((r,k)=>tr(r,k===0)).join('')}</w:tbl>`+para('',{after:120});
+ }
+ /* body text: plain lines are paragraphs, "•"/"-"/"*" lines are bullets, "a | b | c" lines form a table */
+ function bodyXml(text){
+  const lines=String(text||'').split(/\n/).map(l=>l.trim()).filter(Boolean);let out='',tb=[];
+  const flush=()=>{if(tb.length){out+=table(tb);tb=[]}};
+  for(const l of lines){
+   if(l.includes('|')&&l.split('|').length>=2){tb.push(l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));continue}
+   flush();
+   const b=l.match(/^(?:[•\-*·o]\s+)(.*)$/);
+   if(b)out+=para(run('•',{i:false})+tab+run(b[1]),{ind:[L2,283]});
+   else out+=para(run(l),{ind:[L1,0]});
+  }
+  flush();return out;
+ }
+ let body='';
+ const issue=ordDate(issueISO);
+ body+=para(run('Date: ')+dRuns(issue),{jc:'right',after:240,line:276});
+ const md=ordDate(m.date);
+ const title=String(m.title||'Meeting').trim().replace(/[.\s]+$/,'');
+ body+=para(run(title,{b:true})+(m.venue?run(' held at '+m.venue.trim(),{b:true}):'')+(md?run(' on ',{b:true})+dRuns(md,{b:true}):'')+(m.time?run(' at '+m.time.trim(),{b:true}):'')+run('.',{b:true}),{after:120});
+ if(m.chair)body+=para(run('Chaired by : ',{b:true})+run(m.chair.trim()),{after:60});
+ if(m.att)body+=para(run('Present : ',{b:true})+run(m.att.trim()),{after:60});
+ if(m.summary)body+=para(run(m.summary.trim()),{before:120,after:120});
+ body+=para(run('Important Points',{b:true,u:true}),{jc:'center',before:120,after:200,keep:true});
+ m.points.forEach((p,i)=>{
+  const num=(i+1)+'.';
+  const lines=String(p.text||'').split(/\n/).map(l=>l.trim()).filter(Boolean);
+  if(p.topic&&String(p.topic).trim()){
+   body+=para(run(num,{b:true})+tab+run(String(p.topic).trim().replace(/\s*:?\s*$/,'')+' :',{b:true}),{ind:[L1,L1],keep:true,after:120});
+   body+=bodyXml(lines.join('\n'));
+  }else{
+   const first=lines.shift()||'';
+   body+=para(run(num,{b:true})+tab+run(first),{ind:[L1,L1],after:160});
+   body+=bodyXml(lines.join('\n'));
+  }
+  if(p.action)body+=para(run('Action : ',{b:true})+run(String(p.action).trim()),{ind:[L1,0],after:200});
+  if(p.target)body+=para(run('Target : ',{b:true})+run(String(p.target).trim()),{ind:[L1,0],after:200});
+ });
+ if(!m.points.length)body+=para(run('No points recorded.'));
+ if(m.circ)body+=para(run('Copy to : ',{b:true})+run(m.circ.trim()),{before:240,after:0,jc:'left'});
+ const sign=String(m.sign||m.prep||'').trim(),desig=String(m.desig||'').trim();
+ body+=para('',{after:0})+para('',{after:0})+para('',{after:0});
+ if(sign)body+=para(run(sign.toUpperCase(),{b:true}),{after:0,jc:'left'});
+ if(desig)body+=para(run(desig.toUpperCase(),{b:true,u:true}),{after:0,jc:'left'});
+ const sect=`<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`;
+ const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sect}</w:body></w:document>`;
+ const footer=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="4" w:color="000000"/></w:pBdr><w:spacing w:after="0"/><w:ind w:left="284"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r><w:r><w:t xml:space="preserve">  |</w:t></w:r></w:p></w:ftr>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Bookman Old Style" w:hAnsi="Bookman Old Style" w:cs="Bookman Old Style" w:eastAsia="Bookman Old Style"/><w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:widowControl/></w:pPr></w:style></w:styles>`;
+ const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`;
  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
- const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
- return zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc],['word/_rels/document.xml.rels',drels],['word/styles.xml',styles]]);
+ const drels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`;
+ return zip([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc],['word/_rels/document.xml.rels',drels],['word/styles.xml',styles],['word/footer1.xml',footer]]);
 }
 /*DOCX-END*/
 const DOCX_TYPE='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 function docxFile(){
  const name=('MoM '+(cur.title||'Meeting').trim()+' '+fmtDate(cur.date)).replace(/[^\p{L}\p{N} _.-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.docx';
- const bytes=buildDocx(cur,fmtDate(cur.date));
+ const bytes=buildDocx(cur,today());
  return new File([bytes],name,{type:DOCX_TYPE});
 }
 async function shareWord(){
@@ -353,20 +414,23 @@ const CTX=()=>`Context: official minutes of a management meeting at an Indian lo
 Meeting: ${cur.title||'management meeting'}${cur.chair?`, chaired by ${cur.chair}`:''}. The minutes are prepared by ${cur.prep||'the General Manager'} and circulated to ${cur.circ||'the team'}.`;
 function prompt(p,again){
  const st=prefs.style;
- const how=st==='simple'?'one or two short sentences in simple, clear everyday business English'
-  :st==='detailed'?'a detailed minute of two to four complete sentences in formal minutes-of-meeting English: say what was discussed or reviewed, what was decided or directed, who must act and by when. Use the meeting context (for example "The CMD directed…") but explain only what the note says'
-  :'one or two sentences in formal minutes-of-meeting English, as used in official corporate minutes';
+ const how=st==='simple'?'one or two short, clear sentences in simple business English'
+  :st==='detailed'?'two to four complete sentences that explain the point fully: what was reviewed or found, what must be done, by whom and by when (only as far as the note says)'
+  :'one or two clear, formal sentences';
  return `${CTX()}
 This short note was typed or spoken during the meeting:
 """${p.raw||p.text}"""
 ${again?`An earlier version was:\n"""${p.text}"""\nWrite a different, clearer and better version.\n`:''}
-Write it as ${how}.
+Write it as ${how}, in the style of official senior management meeting minutes issued to staff. That style gives clear directions using patterns like "<who> should <do what>." or "<what> to be <done> by <whom>.", filled only with what the note says.
 Rules:
-- Keep every fact, name, place, branch, number, amount (₹, lakh, crore), date and deadline exactly. Never invent facts, figures, reasons, names or deadlines that are not in the note.
+- Keep every fact, name, place, branch, number, rate (Rs., ₹, lakh, crore), date and deadline exactly. Never invent facts, figures, reasons, names or deadlines that are not in the note.
 - If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, understand the meaning and write it in English.
-- Expand short forms (pls, tgt, asap, BM = Branch Manager, wk = week) when the meaning is clear; keep standard terms like POD, LR, GST, MIS as they are.
+- Expand short forms (pls, tgt, asap, BM = Branch Manager, wk = week) when the meaning is clear; keep standard terms like TPT, POD, LR, GST, CFT, ED, CFO, MD as they are.
+- If the note lists several separate items, write one lead sentence and then put each item on its own line starting with "• ".
+- If the note contains table rows separated by "|", keep them as rows separated by "|", one row per line.
+- Do not put the responsible person or deadline inside "text" as a separate line; use the fields below.
 Reply with JSON only, in this form:
-{"topic":"short heading of 1 to 3 words, e.g. Operations, Collections, Fleet, Accounts, HR, Sales, Compliance, Safety, IT, General","text":"the minute","action_by":"person or department responsible, only if the note says so, else empty","target":"deadline exactly as in the note, else empty"}`;
+{"topic":"a heading in Title Case of 2 to 6 words that names the subject, taken only from the subject of the note","text":"the minute (lines separated by \\n)","action_by":"persons or departments responsible, only if the note says so, else empty","target":"deadline exactly as in the note, else empty"}`;
 }
 function parseAI(t){
  const s=t.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
@@ -550,7 +614,7 @@ function openSettings(){
  <p class="note">Speak in this language; the minutes are always written in English.</p>
  <p class="note" id="sMsg" role="status"></p>
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 9</p>`);
+ <p class="note">App version 10</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
