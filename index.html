@@ -196,6 +196,12 @@ const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:
 const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly review meeting with CMD',date:today(),time:'11:00 AM',venue:'Head Office',chair:'CMD Sir',org:'',att:'GM (Operations), Branch Managers, Accounts, Internal Audit',prep:'GM (Operations)',circ:'All Branch Managers, Accounts, Internal Audit',summary:'',updated:0,points:[
  {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',topic:'Operations',text:'The CMD reviewed the delays in consignment movement at the Pune hub over the last two weeks. The Branch Manager, Pune, was directed to identify the cause of the delays and resolve the issue by Friday.',action:'Branch Manager, Pune',target:'Friday',improved:true},
  {id:'p2',raw:'pending POD more than 30 days - accounts send list to all branches',text:'pending POD more than 30 days - accounts send list to all branches',improved:false}]});
+/* one-time clean-up: remove the old sample meeting saved by earlier versions */
+if(!prefs.cleanV9){
+ const SAMPLE=['pune hub delay last 2 week, BM to fix by fri','pending POD more than 30 days - accounts send list to all branches'];
+ for(const id in all){const m=all[id];if(m&&(m.points||[]).some(p=>SAMPLE.includes(p.raw)||SAMPLE.includes(p.text)))delete all[id]}
+ prefs.cleanV9=1;store.meetings=all;store.prefs=prefs;lsSet(store);
+}
 let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||newMeeting();
 
 const setState=t=>$('#saveState').textContent=t;
@@ -544,7 +550,7 @@ function openSettings(){
  <p class="note">Speak in this language; the minutes are always written in English.</p>
  <p class="note" id="sMsg" role="status"></p>
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 8</p>`);
+ <p class="note">App version 9</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
