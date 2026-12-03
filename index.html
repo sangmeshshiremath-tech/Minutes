@@ -192,11 +192,11 @@ let store=lsGet();
 let all=store.meetings||{};
 let prefs=store.prefs||{auto:true,style:'detailed',org:''};
 if(!prefs.v5){prefs.v5=1;prefs.style='detailed'}
-const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:prefs.chair||'',org:prefs.org||'',att:'',prep:prefs.prep||'',circ:prefs.circ||'',summary:'',points:[],updated:Date.now()});
+const newMeeting=()=>({id:uid('m'),title:'',date:today(),time:'',venue:'',chair:'',org:'',att:'',prep:'',circ:'',summary:'',points:[],updated:Date.now()});
 const sampleMeeting=()=>({id:'sample',sample:true,title:'Monthly review meeting with CMD',date:today(),time:'11:00 AM',venue:'Head Office',chair:'CMD Sir',org:'',att:'GM (Operations), Branch Managers, Accounts, Internal Audit',prep:'GM (Operations)',circ:'All Branch Managers, Accounts, Internal Audit',summary:'',updated:0,points:[
  {id:'p1',raw:'pune hub delay last 2 week, BM to fix by fri',topic:'Operations',text:'The CMD reviewed the delays in consignment movement at the Pune hub over the last two weeks. The Branch Manager, Pune, was directed to identify the cause of the delays and resolve the issue by Friday.',action:'Branch Manager, Pune',target:'Friday',improved:true},
  {id:'p2',raw:'pending POD more than 30 days - accounts send list to all branches',text:'pending POD more than 30 days - accounts send list to all branches',improved:false}]});
-let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||sampleMeeting();
+let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||newMeeting();
 
 const setState=t=>$('#saveState').textContent=t;
 const hasKey=()=>!!(prefs.key||'').trim();
@@ -215,7 +215,7 @@ function del(id){delete all[id];store.meetings=all;lsSet(store)}
 /* ---- header fields ---- */
 const F={fTitle:'title',fDate:'date',fTime:'time',fVenue:'venue',fChair:'chair',fOrg:'org',fAtt:'att',fPrep:'prep',fCirc:'circ'};
 function fillHead(){for(const k in F)$('#'+k).value=cur[F[k]]||'';$('#sampleNote').hidden=!cur.sample}
-for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;if(k==='fOrg')prefs.org=e.target.value;if(k==='fPrep')prefs.prep=e.target.value;if(k==='fCirc')prefs.circ=e.target.value;if(k==='fChair')prefs.chair=e.target.value;save();updShare()});
+for(const k in F)$('#'+k).addEventListener('input',e=>{cur[F[k]]=e.target.value;save();updShare()});
 $('#oAuto').checked=prefs.auto!==false;
 $('#oAuto').addEventListener('change',e=>{prefs.auto=e.target.checked;savePrefs()});
 if(!prefs.style)prefs.style='detailed';
@@ -445,7 +445,7 @@ async function summarize(){
   const t=await ask(`${CTX()}
 These are the minutes points:
 ${pts}
-Write a short summary paragraph (3 to 5 sentences) for the top of the minutes, in formal business English: the main subjects reviewed, the key decisions and the most important actions. Use only the facts in the points; add nothing new. Reply with the paragraph only, no heading, no JSON.`);
+Write a short summary paragraph (3 to 5 sentences) for the top of the minutes, in formal business English: the main subjects reviewed, the key decisions and the most important actions. Use only the facts in the points above; add nothing new. Do not describe the company, its industry or the attendees, and do not use general phrases that are not in the points. Reply with the paragraph only, no heading, no JSON.`);
   const v=t.replace(/^```\w*\s*|\s*```$/g,'').replace(/^["“]+|["”]+$/g,'').trim();
   if(v)cur.summary=v;
  }catch(e){
@@ -544,7 +544,7 @@ function openSettings(){
  <p class="note">Speak in this language; the minutes are always written in English.</p>
  <p class="note" id="sMsg" role="status"></p>
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 7</p>`);
+ <p class="note">App version 8</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
