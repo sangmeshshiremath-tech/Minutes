@@ -255,7 +255,11 @@ Reply with only the final sentence(s): no quotes, no numbering, no explanation.`
 const API='https://generativelanguage.googleapis.com/v1beta/';
 const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
 async function pickModels(key){
- const r=await fetch(API+'models?pageSize=200&key='+encodeURIComponent(key));
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+ let r;
+ try{r=await fetch(API+'models?pageSize=200&key='+encodeURIComponent(key),{signal:ac.signal})}
+ catch(e){clearTimeout(to);const x=new Error('Could not reach Google AI. Check internet and try again.');x.status=0;throw x}
+ clearTimeout(to);
  const j=await r.json().catch(()=>({}));
  if(!r.ok){const e=new Error((j.error&&j.error.message)||'Key check failed');e.status=r.status;throw e}
  const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
@@ -266,8 +270,12 @@ async function pickModels(key){
  return ok;
 }
 async function gen(text,model,key){
- const r=await fetch(API+'models/'+model+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.4}})});
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);
+ let r;
+ try{r=await fetch(API+'models/'+model+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({contents:[{role:'user',parts:[{text}]}],generationConfig:{temperature:0.4}})})}
+ catch(e){clearTimeout(to);const x=new Error(e.name==='AbortError'?'Google AI took too long to answer (model '+model+'). Check internet and try again.':'No connection to Google AI. Check internet.');x.status=0;throw x}
+ clearTimeout(to);
  const j=await r.json().catch(()=>({}));
  if(!r.ok){const e=new Error((j.error&&j.error.message)||'AI error');e.status=r.status;throw e}
  const parts=(((j.candidates||[])[0]||{}).content||{}).parts||[];
@@ -277,11 +285,19 @@ async function ask(text){
  const key=(prefs.key||'').trim();
  if(!prefs.models||!prefs.models.length){prefs.models=await pickModels(key);savePrefs()}
  let last;
- for(const m of prefs.models.slice(0,4)){
-  try{return await gen(text,m,key)}catch(e){last=e;
-   if(e.status===404){prefs.models=null;savePrefs();break}
-   if(e.status===400||e.status===401||e.status===403)throw e}
+ const busy=s=>s===429||s===500||s===503||s===504;
+ for(let round=0;round<2;round++){
+  for(const m of prefs.models.slice(0,6)){
+   try{const t=await gen(text,m,key);
+    if(m!==prefs.models[0]){prefs.models=[m,...prefs.models.filter(x=>x!==m)];savePrefs()}
+    return t}catch(e){last=e;
+    if(e.status===404){prefs.models=prefs.models.filter(x=>x!==m);savePrefs();continue}
+    if(e.status===0||e.status===400||e.status===401||e.status===403)throw e}
+  }
+  if(!last||!busy(last.status))break;
+  await new Promise(r=>setTimeout(r,3000));
  }
+ if(!prefs.models.length)prefs.models=null;
  throw last||new Error('AI error');
 }
 async function improve(p,again){
@@ -292,6 +308,7 @@ async function improve(p,again){
   if(t){if(!p.raw)p.raw=p.text;p.text=t;p.improved=true}
  }catch(e){
   if(e.status===429)toast('Free AI limit reached for now. Try again in a minute, or later today.');
+  else if(e.status===500||e.status===503||e.status===504)toast('Google AI is busy right now. Point is saved; tap Improve again in a minute.');
   else if(e.status===400||e.status===401||e.status===403)toast('The AI key is not working. Check it in ⚙ Settings.');
   else toast('Could not improve this point. Check internet and try again.');
  }
@@ -387,7 +404,10 @@ function openSettings(){
   const msg=$('#sMsg');if(!k){msg.textContent='Saved. AI is off until you add a key.';return}
   msg.textContent='Testing the key…';
   try{const t=await ask('Reply with the single word: OK');msg.textContent='Key works. AI is ready ('+prefs.models[0]+').'}
-  catch(e){prefs.models=null;savePrefs();msg.textContent=e.status===429?'Key saved. Free limit is busy right now; try again in a minute.':'This key did not work: '+e.message}
+  catch(e){
+   if(e.status===429||e.status===500||e.status===503||e.status===504)msg.textContent='Your key is saved and valid. Google\'s free AI is busy right now; it will work again in a few minutes.';
+   else if(e.status===0)msg.textContent='Key saved. '+e.message;
+   else{prefs.models=null;savePrefs();msg.textContent='This key did not work: '+e.message}}
  });
 }
 $('#bSet').addEventListener('click',openSettings);
