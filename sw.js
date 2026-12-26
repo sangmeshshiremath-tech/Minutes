@@ -1,7 +1,7 @@
 // Meeting Minutes service worker: lets the app install and open without internet.
 // Always tries the newest version from GitHub first, and uses the saved copy only when offline.
-const CACHE = 'minutes-v1';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'minutes-v2';
+const FILES = ['./', './index.html', './config.js', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {}));

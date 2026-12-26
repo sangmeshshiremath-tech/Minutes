@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#00463c">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
+<script src="config.js"></script>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300463c'/%3E%3Crect x='24' y='12' width='16' height='26' rx='8' fill='%23e6f5c8'/%3E%3Cpath d='M16 32a16 16 0 0 0 32 0M32 48v6' stroke='%23e6f5c8' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Meeting Minutes</title>
@@ -48,6 +49,7 @@ button{cursor:pointer;border:0;background:none}
 </svg>
 
 <style>
+@media (min-width:900px){.app{max-width:960px!important}.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ci{max-width:960px!important}.sheet{max-width:640px;border-radius:20px;margin-bottom:6vh}.pts{padding-inline:24px!important}.head{padding-inline:24px!important}}
 .app{max-width:640px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--sheet);box-shadow:0 0 0 1px var(--line)}
 .bar{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;display:flex;align-items:center;gap:4px;padding:10px 8px 10px 16px}
 .bar h1{font:700 20px/1.1 "Inter Tight",sans-serif;margin:0;flex:1}
@@ -208,7 +210,9 @@ if(!prefs.cleanV9){
 let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||newMeeting();
 
 const setState=t=>$('#saveState').textContent=t;
-const hasKey=()=>!!(prefs.key||'').trim();
+const builtInKey=()=>{const k=String(window.MINUTES_KEY||'').trim();return /^AIza/.test(k)?k:''};
+const effKey=()=>(prefs.key||'').trim()||builtInKey();
+const hasKey=()=>!!effKey();
 const keyNote=()=>{$('#keyNote').hidden=hasKey()};
 
 /* ---- persistence (on this phone) ---- */
@@ -216,7 +220,7 @@ function clean(m){return JSON.parse(JSON.stringify(m,(k,v)=>k==='busy'||k==='sum
 function save(){
  if(cur.sample){cur.sample=false;cur.id=uid('m');$('#sampleNote').hidden=true}
  cur.updated=Date.now();all[cur.id]=clean(cur);store.meetings=all;store.prefs=prefs;lsSet(store);
- setState('Saved on this phone');
+ setState('Saved on this '+DEV());
 }
 function savePrefs(){store.prefs=prefs;lsSet(store)}
 function del(id){delete all[id];store.meetings=all;lsSet(store)}
@@ -253,7 +257,7 @@ function render(){
   ${p.improved&&p.raw?`<button class="ab" data-a="undo">Use original</button>`:''}
   <button class="ab" data-a="edit" aria-label="Edit">${ic('edit')}Edit</button>
   <button class="ab" data-a="del" aria-label="Delete point">${ic('trash')}</button></div>`}
- </div></article>`).join(''):`<div class="empty"><svg class="ico"><use href="#i-mic"/></svg><p>No points yet.<br>Type a short note below, or tap the mic and speak.</p></div>`;
+ </div></article>`).join(''):`<div class="empty"><svg class="ico"><use href="#i-mic"/></svg><p>No points yet.<br>${typeof DESKTOP!=='undefined'&&DESKTOP?'Type a short note below and press Enter.':'Type a short note below, or tap the mic and speak.'}</p></div>`;
  const tools=P.length?`<div class="tools">
   <a class="tb wa" id="waLink" href="#" target="_blank" rel="noopener">${ic('share')}Share on WhatsApp</a>
   <button class="tb wd" data-a="wordShare">${ic('doc')}Share Word file</button>
@@ -470,7 +474,7 @@ async function gen(text,model,key){
  return parts.filter(x=>!x.thought&&x.text).map(x=>x.text).join('').trim();
 }
 async function ask(text){
- const key=(prefs.key||'').trim();
+ const key=effKey();
  if(!prefs.models||!prefs.models.length){prefs.models=await pickModels(key);savePrefs()}
  let last;
  const busy=s=>s===429||s===500||s===503||s===504;
@@ -553,7 +557,12 @@ function showText(){openSheet(`<h2>Minutes text</h2><p class="note">Select all a
 
 /* ---- composer ---- */
 const inp=$('#inp');
-function setMain(){const has=inp.value.trim().length>0;$('#mainUse').setAttribute('href',has?'#i-send':'#i-mic');$('#bMain').setAttribute('aria-label',has?'Add point':'Record voice')}
+const DEV=()=>DESKTOP?'computer':'phone';
+const DESKTOP=window.matchMedia('(pointer:fine)').matches&&!window.matchMedia('(pointer:coarse)').matches;
+if(DESKTOP){inp.placeholder='Type a short point and press Enter (Shift+Enter for a new line)';document.documentElement.classList.add('desk')}
+function setMain(){const has=inp.value.trim().length>0;
+ if(DESKTOP){$('#mainUse').setAttribute('href','#i-send');$('#bMain').setAttribute('aria-label','Add point');$('#bMain').style.opacity=has?1:.45;return}
+ $('#mainUse').setAttribute('href',has?'#i-send':'#i-mic');$('#bMain').setAttribute('aria-label',has?'Add point':'Record voice')}
 inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';setMain()});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();sendTyped()}});
 function sendTyped(){const v=inp.value.trim();if(!v)return;inp.value='';inp.style.height='auto';setMain();addPoint(v)}
@@ -575,6 +584,7 @@ function startRec(){
 function stopRec(){return new Promise(res=>{if(!rec)return res();stopWait=res;try{rec.stop()}catch(e){res()}setTimeout(()=>{if(stopWait){stopWait=null;res()}},1500)})}
 $('#bMain').addEventListener('click',()=>{
  if(inp.value.trim())return sendTyped();
+ if(DESKTOP){inp.focus();return}
  if(!SR){openSheet(`<h2>Voice recording</h2><p>Live voice works in <b>Google Chrome</b> on Android. Please open this link in Chrome.</p><p>Or tap the <b>microphone key on your phone keyboard</b> (Gboard) inside the text box and speak. The app will still turn it into a proper sentence.</p><button class="tb wa" data-close>OK</button>`);return}
  finalTxt='';partial='';showLive();recUI(true);
  try{startRec()}catch(e){recUI(false);toast('Could not start the microphone. Try again.')}
@@ -599,7 +609,7 @@ $('#scrim').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function showHist(){
  const L=Object.values(all).filter(m=>m.points.length||m.title).sort((a,b)=>b.updated-a.updated);
- openSheet(`<h2>Saved meetings</h2>${L.length?`<ul class="hl">${L.map(m=>`<li><button class="o" data-open="${esc(m.id)}">${esc(m.title||'Untitled meeting')}<small>${esc(fmtDate(m.date))} · ${m.points.length} point${m.points.length===1?'':'s'}</small></button><button class="ab" data-del="${esc(m.id)}" aria-label="Delete meeting">${ic('trash')}</button></li>`).join('')}</ul>`:'<p class="note">No saved meetings yet.</p>'}<p class="note">Meetings are saved on this phone only. Clearing Chrome data deletes them, so share each meeting on WhatsApp as your record.</p>`);
+ openSheet(`<h2>Saved meetings</h2>${L.length?`<ul class="hl">${L.map(m=>`<li><button class="o" data-open="${esc(m.id)}">${esc(m.title||'Untitled meeting')}<small>${esc(fmtDate(m.date))} · ${m.points.length} point${m.points.length===1?'':'s'}</small></button><button class="ab" data-del="${esc(m.id)}" aria-label="Delete meeting">${ic('trash')}</button></li>`).join('')}</ul>`:'<p class="note">No saved meetings yet.</p>'}<p class="note">Meetings are saved on this ${DEV()} only. Clearing Chrome data deletes them, so share each meeting on WhatsApp as your record.</p>`);
 }
 $('#bHist').addEventListener('click',showHist);
 $('#bNew').addEventListener('click',()=>{if(recording)return;cur=newMeeting();editing=null;editSum=false;fillHead();render();$('#fTitle').focus();toast('New meeting started')});
@@ -608,17 +618,17 @@ $('#bNew').addEventListener('click',()=>{if(recording)return;cur=newMeeting();ed
 function openSettings(){
  const L=[['en-IN','English (India)'],['hi-IN','Hindi'],['kn-IN','Kannada'],['mr-IN','Marathi'],['te-IN','Telugu'],['ta-IN','Tamil'],['gu-IN','Gujarati']];
  openSheet(`<h2>Settings</h2>
- <label class="fld">Free Gemini AI key<input id="sKey" type="password" autocomplete="off" placeholder="Paste key starting with AIza…" value="${esc(prefs.key||'')}"></label>
- <p class="note">Get it free at <b>aistudio.google.com</b> → Get API key. The key stays only on this phone. Do not add billing to that Google account, so it always stays free.</p>
- <label class="fld" style="margin-top:12px">Voice language<select id="sLang" style="font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:8px">${L.map(([v,n])=>`<option value="${v}"${(prefs.lang||'en-IN')===v?' selected':''}>${n}</option>`).join('')}</select></label>
- <p class="note">Speak in this language; the minutes are always written in English.</p>
+ <label class="fld">${builtInKey()?'Own Gemini AI key (optional)':'Free Gemini AI key'}<input id="sKey" type="password" autocomplete="off" placeholder="${builtInKey()?'Leave empty to use the built-in key':'Paste key starting with AIza…'}" value="${esc(prefs.key||'')}"></label>
+ <p class="note">Get it free at <b>aistudio.google.com</b> → Get API key. The key stays only on this ${DEV()}. Do not add billing to that Google account, so it always stays free.</p>
+ <label class="fld" style="margin-top:12px${DESKTOP?';display:none':''}">Voice language<select id="sLang" style="font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:8px">${L.map(([v,n])=>`<option value="${v}"${(prefs.lang||'en-IN')===v?' selected':''}>${n}</option>`).join('')}</select></label>
+ ${DESKTOP?'':'<p class="note">Speak in this language; the minutes are always written in English.</p>'}
  <p class="note" id="sMsg" role="status"></p>
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 10</p>`);
+ <p class="note">App version 12${DESKTOP?' (computer)':''}${builtInKey()?' · built-in AI key active':''}</p>`);
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
-  if(k!==prefs.key){prefs.key=k;prefs.models=null}savePrefs();keyNote();
-  const msg=$('#sMsg');if(!k){msg.textContent='Saved. AI is off until you add a key.';return}
+  if(k!==(prefs.key||'')){prefs.key=k;prefs.models=null}savePrefs();keyNote();
+  const msg=$('#sMsg');if(!k&&!builtInKey()){msg.textContent='Saved. AI is off until you add a key.';return}
   msg.textContent='Testing the key…';
   try{const t=await ask('Reply with the single word: OK');msg.textContent='Key works. AI is ready ('+prefs.models[0]+').'}
   catch(e){
@@ -630,7 +640,7 @@ function openSettings(){
 $('#bSet').addEventListener('click',openSettings);
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-fillHead();render();setMain();keyNote();setState(Object.keys(all).length?'Saved on this phone':'Ready');
+fillHead();render();setMain();keyNote();setState(Object.keys(all).length?'Saved on this '+DEV():'Ready');
 }
 </script>
 </body>
