@@ -417,17 +417,19 @@ function updShare(){const a=$('#waLink');if(a)a.href='https://wa.me/?text='+enco
 const CTX=()=>`Context: official minutes of a management meeting at an Indian logistics and transport company (goods & parcel transport, branches, hubs, LR, POD, freight, vehicles, drivers, collections, GST).
 Meeting: ${cur.title||'management meeting'}${cur.chair?`, chaired by ${cur.chair}`:''}. The minutes are prepared by ${cur.prep||'the General Manager'} and circulated to ${cur.circ||'the team'}.`;
 function prompt(p,again){
- return `Correct this meeting note into proper English.
+ return `A General Manager typed this note quickly, in short, during or after a meeting. Rewrite it as proper English for the meeting minutes.
 Note:
 """${p.raw||p.text}"""
 ${again?`An earlier correction was:\n"""${p.text}"""\nGive another correct version, following the same rules.\n`:''}
 Rules:
-- Fix grammar, spelling and punctuation, and make it complete sentence(s).
+- Fix grammar, spelling and punctuation, and turn the shorthand into complete, clear sentence(s), adding only the small linking words (is, was, to, the, should) needed to make the sentence complete.
+- Expand casual short forms such as pls, plz, wk, mnth, yr, tgt, mgr, dept, govt, asap, b4, thru, w/o, w.r.t., qty, amt, approx (pls = please, wk = week, tgt = target, mgr = manager, b4 = before), only when the meaning is clear.
+- Use a tense that suits minutes: what was reported or discussed in the past tense, and instructions as "should ..." or "to be ...".
 - Keep exactly the same meaning and every detail: names, places, numbers, amounts, dates and deadlines.
 - Do NOT add anything: no new words of meaning, no explanations, no headings, no titles, no greetings, no names, no numbers, no deadlines and no extra sentences that are not in the note.
 - Do NOT remove any information.
 - If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, write the same meaning in English.
-- Keep short forms and terms such as TPT, POD, LR, GST, CFT, ED, CFO, MD, CMD, GM, BM as they are.
+- Keep company and official terms such as TPT, POD, LR, GST, CFT, MIS, ED, CFO, MD, CMD, GM, AGM, BM, RM as they are.
 - If the note has several separate items, keep each item on its own line starting with "• ".
 - If the note has table rows separated by "|", keep them exactly as rows separated by "|".
 Reply with the corrected text only, nothing else.`;
@@ -622,7 +624,7 @@ function openSettings(){
  <p class="note" id="sMsg" role="status"></p>
  ${hasKey()?`<div class="tools" style="padding-top:0"><button class="tb" id="sLink">${ic('copy')}Copy setup link for another phone</button></div><p class="note" style="margin-top:0">Send this link privately (WhatsApp to one person). Tapping it saves the key on that phone or computer. Never post it in a group, on GitHub or in a public file.</p>`:''}
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 15${DESKTOP?' (computer)':''}${builtInKey()?' · built-in AI key active':''}</p>`);
+ <p class="note">App version 16${DESKTOP?' (computer)':''}${builtInKey()?' · built-in AI key active':''}</p>`);
  const sl=$('#sLink');if(sl)sl.addEventListener('click',async()=>{const u=location.origin+location.pathname+'#key='+encodeURIComponent(effKey());
   try{await navigator.clipboard.writeText(u);toast('Setup link copied. Paste it in a private WhatsApp chat.')}catch(e){$('#sMsg').textContent=u}});
  $('#sSave').addEventListener('click',async()=>{

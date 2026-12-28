@@ -1,4 +1,4 @@
-MEETING MINUTES APP - App version 15
+MEETING MINUTES APP - App version 16
 ====================================
 
 Free app for writing meeting minutes on an Android phone.
