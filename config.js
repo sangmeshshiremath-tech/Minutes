@@ -1,4 +1,4 @@
-// Built-in Google Gemini key for the Meeting Minutes app.
-// Paste your key between the quotes below, then Commit changes on GitHub.
-// Example: window.MINUTES_KEY = "AIzaSy....";
-window.MINUTES_KEY = "AIzaSyBD6ijFYuf7fwIrG1mCSSl05dDlcKl0YnM";
+// Do NOT put a Gemini key in this file.
+// This file is public on GitHub, and Google blocks any key it finds here.
+// Each phone or computer gets the key from Settings, or from a private setup link.
+window.MINUTES_KEY = "";

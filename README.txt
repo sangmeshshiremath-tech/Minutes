@@ -1,4 +1,4 @@
-MEETING MINUTES APP - App version 12
+MEETING MINUTES APP - App version 15
 ====================================
 
 Free app for writing meeting minutes on an Android phone.
@@ -8,7 +8,7 @@ shared on WhatsApp or as a Word file.
 FILES IN THIS PACKAGE (upload all 6 to GitHub)
 ----------------------------------------------
 index.html     - the app itself
-config.js      - holds the built-in Gemini key (paste your key here on GitHub)
+config.js      - must stay EMPTY (never put the key in it)
 manifest.json  - app name, icon and colours (needed to install as an app)
 sw.js          - lets the app install and open without internet
 icon-192.png   - app icon (small)
@@ -35,15 +35,16 @@ README.txt     - this guide (optional to upload)
 - App link: https://sangmeshshiremath-tech.github.io/Minutes/
 
 
-2b. BUILT-IN KEY (so nobody needs to paste the key)
----------------------------------------------------
-- On GitHub open config.js -> pencil icon (Edit).
-- Replace PASTE_YOUR_KEY_HERE with your key, keeping the quotes:
-    window.MINUTES_KEY = "AIzaSy...";
-- Commit changes. Every phone and laptop that opens the link now has AI.
-- The key is public in this file. Never add billing to that Google account.
-- If the AI stops working one day, Google may have switched the key off:
-  create a new key in AI Studio and paste it into config.js again.
+2b. GIVING THE KEY TO OTHERS (private setup link)
+-------------------------------------------------
+- NEVER put the key on GitHub (config.js or anywhere). Google finds it and
+  blocks it ("reported as leaked"), and then the AI stops working.
+- On your own phone/computer: Settings (gear) -> paste key -> Save and test.
+- For Sir or others: Settings -> "Copy setup link for another phone".
+  Send that link privately on WhatsApp (one person, not a group).
+  When they tap it, the key saves on their phone and the app is ready.
+- If a key is ever blocked: create a new key in AI Studio and send new
+  setup links.
 
 
 3. INSTALL ON A PHONE (GM's phone too)
@@ -69,25 +70,19 @@ README.txt     - this guide (optional to upload)
 
 4. HOW TO USE
 -------------
-- Tap + to start a new meeting. Fill in heading (e.g. Senior Management Meeting),
-  meeting date, venue, and Signed by + Designation for the signature at the end.
-  Everything else is optional.
-- Choose a style: Detailed (2-4 sentences), Formal, or Simple.
-- Type a short note and tap send, or tap the mic, speak, and tap the red arrow.
-  The AI writes the minute in directive style ("All Area Heads should..."),
-  gives it a heading (e.g. "Excess Vehicles Parked") and fills Action when the note says so.
-- In Edit: start a line with "•" for a bullet. For a table, type each row with "|",
-  e.g.  Commodity | Rate per kg | From | To | Action
-- Each point: Improve again, Use original, Edit, Delete.
-- "Write summary" adds a short overview at the top.
-- Share: "Share on WhatsApp" (text), "Share Word file", "Download Word", "Copy minutes".
-  The Word file follows the Senior Management Meeting format: Date at top right,
-  bold heading line, "Important Points", numbered headings, Action lines,
-  page numbers, and the signatory name and designation at the end.
-  The Date at the top is the day you download the file.
+- Tap + to start a new meeting. All fields start empty (only today's date is set).
+  Fill in whatever you need: heading, date, time, chaired by, venue, prepared by,
+  organisation, attendees, circulated to, signed by, designation.
+- Type a short note and tap send (Enter on a computer), or on a phone tap the mic,
+  speak, and tap the red arrow.
+- The AI only corrects grammar, spelling and punctuation and makes complete
+  sentences. It adds nothing and removes nothing.
+- Each point: Correct again, Use original, Edit (you can add a heading,
+  Action and Target yourself), Delete.
+- In Edit: start a line with "•" for a bullet. For a table, type each row with "|".
+- Share: "Share on WhatsApp", "Share Word file", "Download Word", "Copy minutes".
+  The Word file follows the Senior Management Meeting layout.
 - History (clock icon) opens past meetings.
-- Settings: voice language (English, Hindi, Kannada, Marathi, Telugu, Tamil, Gujarati).
-  Minutes are always written in English.
 
 
 5. GOOD TO KNOW

@@ -82,22 +82,22 @@ button{cursor:pointer;border:0;background:none}
 .note{font-size:13px;color:var(--mut);margin:10px 0 0}
 </style>
 <section class="head">
- <input class="ttl" id="fTitle" placeholder="Meeting heading" aria-label="Meeting heading">
+ <label class="fld w" style="font-size:13px">Meeting heading<input class="ttl" id="fTitle" autocomplete="off" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--chip);margin-top:3px"></label>
  <div class="grid">
-  <label class="fld">Meeting date<input type="date" id="fDate"></label>
-  <label class="fld">Time<input id="fTime" placeholder="e.g. 11:00 AM"></label>
-  <label class="fld">Chaired by<input id="fChair" placeholder="e.g. CMD Sir"></label>
-  <label class="fld">Venue<input id="fVenue" placeholder="e.g. Head Office"></label>
-  <label class="fld">Prepared by<input id="fPrep" placeholder="e.g. GM (Operations)"></label>
-  <label class="fld">Organisation<input id="fOrg" placeholder="Company name"></label>
-  <label class="fld w">Attendees<input id="fAtt" placeholder="Names, separated by commas"></label>
-  <label class="fld w">Circulated to<input id="fCirc" placeholder="e.g. All Area Heads, CFO, Internal Audit"></label>
-  <label class="fld">Signed by (name)<input id="fSign" placeholder="e.g. Dr. Anand Sankeshwar"></label>
-  <label class="fld">Designation<input id="fDesig" placeholder="e.g. Managing Director"></label>
+  <label class="fld">Meeting date<input type="date" id="fDate" autocomplete="off"></label>
+  <label class="fld">Time<input id="fTime" autocomplete="off" name="mm-fTime-x"></label>
+  <label class="fld">Chaired by<input id="fChair" autocomplete="off" name="mm-fChair-x"></label>
+  <label class="fld">Venue<input id="fVenue" autocomplete="off" name="mm-fVenue-x"></label>
+  <label class="fld">Prepared by<input id="fPrep" autocomplete="off" name="mm-fPrep-x"></label>
+  <label class="fld">Organisation<input id="fOrg" autocomplete="off" name="mm-fOrg-x"></label>
+  <label class="fld w">Attendees<input id="fAtt" autocomplete="off" name="mm-fAtt-x"></label>
+  <label class="fld w">Circulated to<input id="fCirc" autocomplete="off" name="mm-fCirc-x"></label>
+  <label class="fld">Signed by (name)<input id="fSign" autocomplete="off" name="mm-fSign-x"></label>
+  <label class="fld">Designation<input id="fDesig" autocomplete="off" name="mm-fDesig-x"></label>
  </div>
  <div class="opts">
-  <label class="tg"><input type="checkbox" id="oAuto" checked> Auto-improve each point</label>
-  <div class="seg" role="group" aria-label="Writing style"><button data-style="detailed" aria-pressed="false">Detailed</button><button data-style="formal" aria-pressed="true">Formal</button><button data-style="simple" aria-pressed="false">Simple</button></div>
+  <label class="tg"><input type="checkbox" id="oAuto" checked> Auto-correct each point</label>
+  
  </div>
  <p class="note" id="keyNote" hidden style="background:var(--lime);color:var(--g2);padding:10px 12px;border-radius:10px">AI is not set up yet. Tap the ⚙ settings button at the top and paste your free Gemini key.</p>
  <p class="note" id="sampleNote" hidden>This is a sample meeting to show how it works. Tap + to start a fresh one.</p>
@@ -210,7 +210,7 @@ if(!prefs.cleanV9){
 let cur=Object.values(all).sort((a,b)=>b.updated-a.updated)[0]||newMeeting();
 
 const setState=t=>$('#saveState').textContent=t;
-const builtInKey=()=>{const k=String(window.MINUTES_KEY||'').trim();return /^AIza/.test(k)?k:''};
+const builtInKey=()=>{const k=String(window.MINUTES_KEY||'').trim().replace(/^["'\s]+|["'\s]+$/g,'');return k.length>=20&&!/PASTE|YOUR_KEY|\s/i.test(k)?k:''};
 const effKey=()=>(prefs.key||'').trim()||builtInKey();
 const hasKey=()=>!!effKey();
 const keyNote=()=>{$('#keyNote').hidden=hasKey()};
@@ -244,16 +244,16 @@ function txtHtml(t){
 let editing=null,editSum=false;
 function render(){
  const P=cur.points;
- const sum=P.length?`<section class="sum"><h3>Meeting summary</h3>
+ const sum=false&&P.length?`<section class="sum"><h3>Meeting summary</h3>
   ${editSum?`<textarea class="ed" id="sumT" placeholder="A short overview of the meeting">${esc(cur.summary||'')}</textarea><div class="acts"><button class="ab ai" data-a="sumSave">${ic('ok')}Save</button><button class="ab" data-a="sumCancel">Cancel</button></div>`:
   `<p class="tx" style="font-size:16px">${cur.sumBusy?'Writing summary…':cur.summary?esc(cur.summary):'<span style="color:var(--mut)">Optional. After adding all points, tap "Write summary" for a short overview at the top of the minutes.</span>'}</p>
   <div class="acts"><button class="ab ai" data-a="sumAI" ${cur.sumBusy?'disabled':''}>${ic('spark')}${cur.summary?'Rewrite summary':'Write summary'}</button>${cur.summary?`<button class="ab" data-a="sumEdit">${ic('edit')}Edit</button>`:''}</div>`}</section>`:'';
  const list=P.length?P.map((p,i)=>`<article class="pt${p.busy?' busy':''}" data-id="${esc(p.id)}"><span class="n">${i+1}</span><div>
-  ${editing===p.id?`<div class="ef"><input id="edTopic" placeholder="Heading, e.g. Excess Vehicles Parked" value="${esc(p.topic||'')}"><textarea class="ed" id="edT">${esc(p.text)}</textarea><p class="note" style="margin:0">Start a line with • for a bullet. For a table, type each row like: Commodity | Rate | From | To</p><input id="edAct" placeholder="Action (e.g. All Area Heads, CFO)" value="${esc(p.action||'')}"><input id="edTgt" placeholder="Target date" value="${esc(p.target||'')}"></div><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
-  `${p.topic&&!p.busy?`<span class="tp">${esc(p.topic)} :</span>`:''}<p class="tx">${p.busy?'Improving…':txtHtml(p.text)}</p>
+  ${editing===p.id?`<div class="ef"><input id="edTopic" placeholder="Heading (optional)" value="${esc(p.topic||'')}"><textarea class="ed" id="edT">${esc(p.text)}</textarea><p class="note" style="margin:0">Start a line with • for a bullet. For a table, type each row like: Commodity | Rate | From | To</p><input id="edAct" placeholder="Action (optional)" value="${esc(p.action||'')}"><input id="edTgt" placeholder="Target date (optional)" value="${esc(p.target||'')}"></div><div class="acts"><button class="ab ai" data-a="saveEd">${ic('ok')}Save</button><button class="ab" data-a="cancelEd">Cancel</button></div>`:
+  `${p.topic&&!p.busy?`<span class="tp">${esc(p.topic)} :</span>`:''}<p class="tx">${p.busy?'Correcting…':txtHtml(p.text)}</p>
   ${(p.action||p.target)&&!p.busy?`<p class="meta">${p.action?`<span><b>Action :</b> ${esc(p.action)}</span>`:''}${p.target?`<span><b>Target :</b> ${esc(p.target)}</span>`:''}</p>`:''}
   ${p.raw&&p.raw!==p.text?`<p class="or"><b>Original:</b> ${esc(p.raw)}</p>`:''}
-  <div class="acts"><button class="ab ai" data-a="imp" ${p.busy?'disabled':''}>${ic('spark')}${p.improved?'Improve again':'Improve sentence'}</button>
+  <div class="acts"><button class="ab ai" data-a="imp" ${p.busy?'disabled':''}>${ic('spark')}${p.improved?'Correct again':'Correct grammar'}</button>
   ${p.improved&&p.raw?`<button class="ab" data-a="undo">Use original</button>`:''}
   <button class="ab" data-a="edit" aria-label="Edit">${ic('edit')}Edit</button>
   <button class="ab" data-a="del" aria-label="Delete point">${ic('trash')}</button></div>`}
@@ -263,7 +263,7 @@ function render(){
   <button class="tb wd" data-a="wordShare">${ic('doc')}Share Word file</button>
   <button class="tb" data-a="wordDl">${ic('down')}Download Word</button>
   <button class="tb" data-a="copy">${ic('copy')}Copy minutes</button>
-  ${P.some(p=>!p.improved)?`<button class="tb" data-a="impAll">${ic('spark')}Improve all</button>`:''}</div>`:'';
+  ${P.some(p=>!p.improved)?`<button class="tb" data-a="impAll">${ic('spark')}Correct all</button>`:''}</div>`:'';
  $('#pts').innerHTML=sum+list+tools;updShare();
  if(editing){const t=$('#edT');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
  if(editSum){const t=$('#sumT');if(t)t.focus()}
@@ -417,24 +417,20 @@ function updShare(){const a=$('#waLink');if(a)a.href='https://wa.me/?text='+enco
 const CTX=()=>`Context: official minutes of a management meeting at an Indian logistics and transport company (goods & parcel transport, branches, hubs, LR, POD, freight, vehicles, drivers, collections, GST).
 Meeting: ${cur.title||'management meeting'}${cur.chair?`, chaired by ${cur.chair}`:''}. The minutes are prepared by ${cur.prep||'the General Manager'} and circulated to ${cur.circ||'the team'}.`;
 function prompt(p,again){
- const st=prefs.style;
- const how=st==='simple'?'one or two short, clear sentences in simple business English'
-  :st==='detailed'?'two to four complete sentences that explain the point fully: what was reviewed or found, what must be done, by whom and by when (only as far as the note says)'
-  :'one or two clear, formal sentences';
- return `${CTX()}
-This short note was typed or spoken during the meeting:
+ return `Correct this meeting note into proper English.
+Note:
 """${p.raw||p.text}"""
-${again?`An earlier version was:\n"""${p.text}"""\nWrite a different, clearer and better version.\n`:''}
-Write it as ${how}, in the style of official senior management meeting minutes issued to staff. That style gives clear directions using patterns like "<who> should <do what>." or "<what> to be <done> by <whom>.", filled only with what the note says.
+${again?`An earlier correction was:\n"""${p.text}"""\nGive another correct version, following the same rules.\n`:''}
 Rules:
-- Keep every fact, name, place, branch, number, rate (Rs., ₹, lakh, crore), date and deadline exactly. Never invent facts, figures, reasons, names or deadlines that are not in the note.
-- If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, understand the meaning and write it in English.
-- Expand short forms (pls, tgt, asap, BM = Branch Manager, wk = week) when the meaning is clear; keep standard terms like TPT, POD, LR, GST, CFT, ED, CFO, MD as they are.
-- If the note lists several separate items, write one lead sentence and then put each item on its own line starting with "• ".
-- If the note contains table rows separated by "|", keep them as rows separated by "|", one row per line.
-- Do not put the responsible person or deadline inside "text" as a separate line; use the fields below.
-Reply with JSON only, in this form:
-{"topic":"a heading in Title Case of 2 to 6 words that names the subject, taken only from the subject of the note","text":"the minute (lines separated by \\n)","action_by":"persons or departments responsible, only if the note says so, else empty","target":"deadline exactly as in the note, else empty"}`;
+- Fix grammar, spelling and punctuation, and make it complete sentence(s).
+- Keep exactly the same meaning and every detail: names, places, numbers, amounts, dates and deadlines.
+- Do NOT add anything: no new words of meaning, no explanations, no headings, no titles, no greetings, no names, no numbers, no deadlines and no extra sentences that are not in the note.
+- Do NOT remove any information.
+- If the note is in Hindi, Kannada, Hinglish or mixed language, or comes from speech recognition with mistakes, write the same meaning in English.
+- Keep short forms and terms such as TPT, POD, LR, GST, CFT, ED, CFO, MD, CMD, GM, BM as they are.
+- If the note has several separate items, keep each item on its own line starting with "• ".
+- If the note has table rows separated by "|", keep them exactly as rows separated by "|".
+Reply with the corrected text only, nothing else.`;
 }
 function parseAI(t){
  const s=t.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
@@ -505,6 +501,7 @@ async function improve(p,again){
  }catch(e){
   if(e.status===429)toast('Free AI limit reached for now. Try again in a minute, or later today.');
   else if(e.status===500||e.status===503||e.status===504)toast('Google AI is busy right now. Point is saved; tap Improve again in a minute.');
+  else if(/leak/i.test(e.message||''))toast('Google blocked this AI key (it was public). Put a new key in ⚙ Settings.');
   else if(e.status===400||e.status===401||e.status===403)toast('The AI key is not working. Check it in ⚙ Settings.');
   else toast('Could not improve this point. Check internet and try again.');
  }
@@ -623,8 +620,11 @@ function openSettings(){
  <label class="fld" style="margin-top:12px${DESKTOP?';display:none':''}">Voice language<select id="sLang" style="font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);padding:8px">${L.map(([v,n])=>`<option value="${v}"${(prefs.lang||'en-IN')===v?' selected':''}>${n}</option>`).join('')}</select></label>
  ${DESKTOP?'':'<p class="note">Speak in this language; the minutes are always written in English.</p>'}
  <p class="note" id="sMsg" role="status"></p>
+ ${hasKey()?`<div class="tools" style="padding-top:0"><button class="tb" id="sLink">${ic('copy')}Copy setup link for another phone</button></div><p class="note" style="margin-top:0">Send this link privately (WhatsApp to one person). Tapping it saves the key on that phone or computer. Never post it in a group, on GitHub or in a public file.</p>`:''}
  <div class="tools"><button class="tb wa" id="sSave">Save and test</button><button class="tb" data-close>Close</button></div>
- <p class="note">App version 12${DESKTOP?' (computer)':''}${builtInKey()?' · built-in AI key active':''}</p>`);
+ <p class="note">App version 15${DESKTOP?' (computer)':''}${builtInKey()?' · built-in AI key active':''}</p>`);
+ const sl=$('#sLink');if(sl)sl.addEventListener('click',async()=>{const u=location.origin+location.pathname+'#key='+encodeURIComponent(effKey());
+  try{await navigator.clipboard.writeText(u);toast('Setup link copied. Paste it in a private WhatsApp chat.')}catch(e){$('#sMsg').textContent=u}});
  $('#sSave').addEventListener('click',async()=>{
   const k=$('#sKey').value.trim();prefs.lang=$('#sLang').value;
   if(k!==(prefs.key||'')){prefs.key=k;prefs.models=null}savePrefs();keyNote();
@@ -634,11 +634,16 @@ function openSettings(){
   catch(e){
    if(e.status===429||e.status===500||e.status===503||e.status===504)msg.textContent='Your key is saved and valid. Google\'s free AI is busy right now; it will work again in a few minutes.';
    else if(e.status===0)msg.textContent='Key saved. '+e.message;
-   else{prefs.models=null;savePrefs();msg.textContent='This key did not work: '+e.message}}
+   else{prefs.models=null;savePrefs();msg.textContent=/leak/i.test(e.message)?'Google has blocked this key because it was found in a public place. Create a new key in AI Studio, paste it here, and never put it on GitHub.':'This key did not work: '+e.message}}
  });
 }
 $('#bSet').addEventListener('click',openSettings);
 
+function applyKeyHash(){const m=location.hash.match(/^#key=([^&]+)/);if(!m)return;
+ let k='';try{k=decodeURIComponent(m[1]).trim()}catch(e){}
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}
+ if(k.length>=20){prefs.key=k;prefs.models=null;savePrefs();keyNote();setTimeout(()=>toast('AI key saved on this '+DEV()+'. Ready to use.'),300)}}
+applyKeyHash();window.addEventListener('hashchange',applyKeyHash);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 fillHead();render();setMain();keyNote();setState(Object.keys(all).length?'Saved on this '+DEV():'Ready');
 }
